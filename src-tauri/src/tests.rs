@@ -13,7 +13,7 @@ use tauri::{Listener, Manager};
 
 static SETUP: Once = Once::new();
 
-fn setup() {
+pub(crate) fn setup() {
     SETUP.call_once(|| {
         let cfg = std::env::temp_dir().join(format!("bs-tauri-cfg-{}", std::process::id()));
         std::fs::create_dir_all(&cfg).unwrap();

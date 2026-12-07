@@ -10,6 +10,7 @@
 | `agent_api.rs` | The agent control API on 127.0.0.1:47800: forwards requests to the window as events and takes the answers back (`agent_reply`, `agent_emit`, `agent_info`). |
 | `browser.rs` | Browser mode (`--browser`): a loopback HTTP server that hands the page's calls to a hidden host webview. |
 | `bugreport.rs` | `send_report`: posts the Report a problem dialog's text through `bs_update::bugreport`. |
+| `chat.rs` | The Chat tab: asks Claude through the user's own Claude Code (`claude -p`, no tools) and passes the answer on as it is written. |
 | `commands.rs` | Core commands: open, save and read files, `simulate` with progress and cancel, `set_threads`, `validate`, examples, manual, user parts folder, `verify_circuit`. |
 | `desktop.rs` | Recent files, files opened from Explorer or the command line, window state, unsaved-changes prompt, autosave recovery, log folder, About info. |
 | `hotkeys.rs` | Finds keys that another program holds as a global hotkey (Windows), so the UI can warn. |
