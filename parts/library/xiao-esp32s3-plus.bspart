@@ -1,0 +1,350 @@
+{
+  "bspart": "1.0",
+  "kind": "generic.device",
+  "identity": {
+    "mpn": "XIAO ESP32-S3 Plus",
+    "manufacturer": "Seeed Studio",
+    "family": "XIAO",
+    "variant": "generic",
+    "description": "ESP32-S3 board, Wi-Fi and BLE, 20 I/O pads, LiPo charger, USB-C",
+    "tags": ["esp32", "esp32-s3", "xiao", "microcontroller", "board", "wifi", "ble"]
+  },
+  "package": {
+    "name": "XIAO 21 x 17.8 mm",
+    "mounting": "module",
+    "pins": [
+      {
+        "number": "1",
+        "name": "D0",
+        "function": "d0"
+      },
+      {
+        "number": "2",
+        "name": "D1",
+        "function": "d1"
+      },
+      {
+        "number": "3",
+        "name": "D2",
+        "function": "d2"
+      },
+      {
+        "number": "4",
+        "name": "D3",
+        "function": "d3"
+      },
+      {
+        "number": "5",
+        "name": "D4",
+        "function": "d4"
+      },
+      {
+        "number": "6",
+        "name": "D5",
+        "function": "d5"
+      },
+      {
+        "number": "7",
+        "name": "D6",
+        "function": "d6"
+      },
+      {
+        "number": "15",
+        "name": "D11",
+        "function": "d11"
+      },
+      {
+        "number": "16",
+        "name": "D12",
+        "function": "d12"
+      },
+      {
+        "number": "17",
+        "name": "D13",
+        "function": "d13"
+      },
+      {
+        "number": "18",
+        "name": "D14",
+        "function": "d14"
+      },
+      {
+        "number": "19",
+        "name": "D15",
+        "function": "d15"
+      },
+      {
+        "number": "14",
+        "name": "5V",
+        "function": "nc"
+      },
+      {
+        "number": "13",
+        "name": "GND",
+        "function": "gnd"
+      },
+      {
+        "number": "12",
+        "name": "3V3",
+        "function": "3v3"
+      },
+      {
+        "number": "11",
+        "name": "D10",
+        "function": "d10"
+      },
+      {
+        "number": "10",
+        "name": "D9",
+        "function": "d9"
+      },
+      {
+        "number": "9",
+        "name": "D8",
+        "function": "d8"
+      },
+      {
+        "number": "8",
+        "name": "D7",
+        "function": "d7"
+      },
+      {
+        "number": "21",
+        "name": "D19",
+        "function": "d19"
+      },
+      {
+        "number": "22",
+        "name": "D18",
+        "function": "d18"
+      },
+      {
+        "number": "23",
+        "name": "D17",
+        "function": "d17"
+      },
+      {
+        "number": "20",
+        "name": "D16",
+        "function": "d16"
+      },
+      {
+        "number": "BAT-",
+        "name": "BAT−",
+        "function": "gnd"
+      },
+      {
+        "number": "BAT+",
+        "name": "BAT+",
+        "function": "vbat"
+      }
+    ]
+  },
+  "model": {
+    "live": {
+      "device": "mcu",
+      "variant": "generic",
+      "p": {
+        "title": "XIAO S3 Plus",
+        "idd": 0.035,
+        "vdd": 3.3,
+        "pinout": "3V3:r GND:r VBAT:b D0:l D1:l D2:l D3:l D4:l D5:l D6:l D11:l D12:l D13:l D14:l D15:l D10:r D9:r D8:r D7:r D19:r D18:r D17:r D16:b"
+      }
+    }
+  },
+  "provenance": {
+    "author": "EvenBetterSPICE contributors (from the makers' documents)",
+    "created": "2026-12-06T21:00:00Z",
+    "tool": "parts/library/_src/build_library.py",
+    "datasheet": {
+      "url": "https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/res/XIAO_ESP32S3_Plus_V1.1_SCH_260115.pdf",
+      "revision": "V1.1"
+    },
+    "notes": "GPIO of each pad: D0 to D5 = 1 to 6, D6 = 43, D7 = 44, D8 = 7, D9 = 8, D10 = 9, D11 to D15 = 38 to 42, D16 = 10 (ADC_BAT), D17 = 13, D18 = 12, D19 = 11. The board has no battery divider on D16: add one. The on-board 3.3 V converter (SGM6029, 600 mA) and the charger are not in the model: the 3V3 pin is a load, so feed it from a reg block (buck, 3.3 V, 0.6 A) between BAT+ and 3V3. The 5V pad is drawn but not connected in the model. idd 35 mA is the maker's running figure at 3.8 V on the battery pads, used here on the 3V3 pin (an estimate). With Wi-Fi active the maker gives 81 mA."
+  },
+  "symbol": {
+    "id": "xiao-esp32s3-plus",
+    "name": "XIAO ESP32-S3 Plus",
+    "body": [-6, -13, 6, 13],
+    "title": "XIAO ESP32-S3 Plus",
+    "titleAt": [0, -12.2],
+    "pinNumbers": "hidden",
+    "pins": [
+      {
+        "name": "D0",
+        "number": "1",
+        "at": [-8, -11],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D1",
+        "number": "2",
+        "at": [-8, -9],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D2",
+        "number": "3",
+        "at": [-8, -7],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D3",
+        "number": "4",
+        "at": [-8, -5],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D4",
+        "number": "5",
+        "at": [-8, -3],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D5",
+        "number": "6",
+        "at": [-8, -1],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D6",
+        "number": "7",
+        "at": [-8, 1],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D11",
+        "number": "15",
+        "at": [-8, 3],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D12",
+        "number": "16",
+        "at": [-8, 5],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D13",
+        "number": "17",
+        "at": [-8, 7],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D14",
+        "number": "18",
+        "at": [-8, 9],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "D15",
+        "number": "19",
+        "at": [-8, 11],
+        "side": "l",
+        "role": "bidir"
+      },
+      {
+        "name": "5V",
+        "number": "14",
+        "at": [8, -11],
+        "side": "r",
+        "role": "power_out"
+      },
+      {
+        "name": "GND",
+        "number": "13",
+        "at": [8, -9],
+        "side": "r",
+        "role": "power_in"
+      },
+      {
+        "name": "3V3",
+        "number": "12",
+        "at": [8, -7],
+        "side": "r",
+        "role": "power_out"
+      },
+      {
+        "name": "D10",
+        "number": "11",
+        "at": [8, -5],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D9",
+        "number": "10",
+        "at": [8, -3],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D8",
+        "number": "9",
+        "at": [8, -1],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D7",
+        "number": "8",
+        "at": [8, 1],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D19",
+        "number": "21",
+        "at": [8, 3],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D18",
+        "number": "22",
+        "at": [8, 5],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D17",
+        "number": "23",
+        "at": [8, 7],
+        "side": "r",
+        "role": "bidir"
+      },
+      {
+        "name": "D16",
+        "number": "20",
+        "at": [-3, 15],
+        "side": "b",
+        "role": "bidir"
+      },
+      {
+        "name": "BAT−",
+        "number": "BAT-",
+        "at": [0, 15],
+        "side": "b",
+        "role": "power_in"
+      },
+      {
+        "name": "BAT+",
+        "number": "BAT+",
+        "at": [3, 15],
+        "side": "b",
+        "role": "power_in"
+      }
+    ]
+  }
+}

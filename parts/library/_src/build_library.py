@@ -45,7 +45,8 @@ def q(mn=None, typ=None, mx=None, cond=None, src=None, unv=False, note=None):
     return d
 
 
-def part(fname, kind, identity, package, values, curves=None, live=None, datasheet=None, notes=None):
+def part(fname, kind, identity, package, values, curves=None, live=None, datasheet=None, notes=None,
+         symbol=None, author="BetterSPICE AG5 (from published datasheet values)", created="2026-10-18T06:00:00Z"):
     doc = {"bspart": "1.0", "kind": kind, "identity": identity, "package": package}
     secs = {"electrical": {}, "noise": {}, "thermal": {}}
     for key, val in values.items():
@@ -64,13 +65,15 @@ def part(fname, kind, identity, package, values, curves=None, live=None, datashe
         doc["curves"] = curves
     if live:
         doc["model"] = {"live": live}
-    prov = {"author": "BetterSPICE AG5 (from published datasheet values)", "created": "2026-10-18T06:00:00Z",
+    prov = {"author": author, "created": created,
             "tool": "parts/library/_src/build_library.py"}
     if datasheet:
         prov["datasheet"] = datasheet
     if notes:
         prov["notes"] = notes
     doc["provenance"] = prov
+    if symbol:
+        doc["symbol"] = symbol
     path = os.path.join(OUT, fname + ".bspart")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(dumps(doc))
@@ -531,5 +534,85 @@ made.append(part("bourns-mf-r050", "protection.pptc",
     live={"p": {"rmax": 0.77, "pd": 0.75}},
     datasheet=ds("https://www.bourns.com/docs/product-datasheets/mf-r.pdf"),
     notes="Rmax 0.77 ohm (initial) and the 0.75 W tripped dissipation are the datasheet's, entered as model parameters."))
+
+# ------------------------------------------------------------------ boards and I2S audio modules
+# Pin-level models: the supply pins draw `idd`, the I/O pins have their electrical levels. I2S data is not simulated, so
+# the microphone sends nothing and the amplifier drives nothing.
+
+
+def sym(sid, title, body, title_at, *spec):
+    """A module symbol: spec = (pad number, name, side, x, y, role)."""
+    return {"id": sid, "name": title, "body": body, "title": title, "titleAt": title_at, "pinNumbers": "hidden",
+            "pins": [{"name": name, "number": num, "at": [x, y], "side": side, "role": role} for num, name, side, x, y, role in spec]}
+
+
+MODULES = {"author": "EvenBetterSPICE contributors (from the makers' documents)", "created": "2026-12-06T21:00:00Z"}
+
+# pad numbers: header U2 of the Seeed schematic (14 edge pads, 9 half holes), plus the two battery pads on the back
+XIAO_L = [("1", "D0"), ("2", "D1"), ("3", "D2"), ("4", "D3"), ("5", "D4"), ("6", "D5"), ("7", "D6"),
+          ("15", "D11"), ("16", "D12"), ("17", "D13"), ("18", "D14"), ("19", "D15")]
+XIAO_R = [("14", "5V"), ("13", "GND"), ("12", "3V3"), ("11", "D10"), ("10", "D9"), ("9", "D8"), ("8", "D7"),
+          ("21", "D19"), ("22", "D18"), ("23", "D17")]
+XIAO_B = [("20", "D16"), ("BAT-", "BAT−"), ("BAT+", "BAT+")]
+XIAO_FN = {"5V": "nc", "BAT−": "gnd", "BAT+": "vbat"}
+XIAO_ROLE = {"5V": "power_out", "GND": "power_in", "3V3": "power_out", "BAT−": "power_in", "BAT+": "power_in"}
+made.append(part("xiao-esp32s3-plus", "generic.device",
+    {"mpn": "XIAO ESP32-S3 Plus", "manufacturer": "Seeed Studio", "family": "XIAO", "variant": "generic",
+     "description": "ESP32-S3 board, Wi-Fi and BLE, 20 I/O pads, LiPo charger, USB-C",
+     "tags": ["esp32", "esp32-s3", "xiao", "microcontroller", "board", "wifi", "ble"]},
+    {"name": "XIAO 21 x 17.8 mm", "mounting": "module",
+     "pins": pins(*[(n, name, XIAO_FN.get(name, name.lower())) for n, name in XIAO_L + XIAO_R + XIAO_B])},
+    {},
+    live={"device": "mcu", "variant": "generic",
+          "p": {"title": "XIAO S3 Plus", "idd": 0.035, "vdd": 3.3,
+                "pinout": " ".join(["3V3:r", "GND:r", "VBAT:b"] + [f"{n}:l" for _, n in XIAO_L]
+                                   + [f"{n}:r" for _, n in XIAO_R if n[0] == "D"] + ["D16:b"])}},
+    datasheet=ds("https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/res/XIAO_ESP32S3_Plus_V1.1_SCH_260115.pdf", "V1.1"),
+    notes="GPIO of each pad: D0 to D5 = 1 to 6, D6 = 43, D7 = 44, D8 = 7, D9 = 8, D10 = 9, D11 to D15 = 38 to 42, D16 = 10 (ADC_BAT), "
+          "D17 = 13, D18 = 12, D19 = 11. The board has no battery divider on D16: add one. The on-board 3.3 V converter (SGM6029, 600 mA) and "
+          "the charger are not in the model: the 3V3 pin is a load, so feed it from a reg block (buck, 3.3 V, 0.6 A) between BAT+ and 3V3. "
+          "The 5V pad is drawn but not connected in the model. idd 35 mA is the maker's running figure at 3.8 V on the battery pads, "
+          "used here on the 3V3 pin (an estimate). With Wi-Fi active the maker gives 81 mA.",
+    symbol=sym("xiao-esp32s3-plus", "XIAO ESP32-S3 Plus", [-6, -13, 6, 13], [0, -12.2],
+               *[(n, name, "l", -8, -11 + 2 * k, XIAO_ROLE.get(name, "bidir")) for k, (n, name) in enumerate(XIAO_L)],
+               *[(n, name, "r", 8, -11 + 2 * k, XIAO_ROLE.get(name, "bidir")) for k, (n, name) in enumerate(XIAO_R)],
+               *[(n, name, "b", -3 + 3 * k, 15, XIAO_ROLE.get(name, "bidir")) for k, (n, name) in enumerate(XIAO_B)]),
+    **MODULES))
+
+made.append(part("inmp441-module", "generic.device",
+    {"mpn": "INMP441", "manufacturer": "TDK InvenSense", "variant": "generic",
+     "description": "I2S MEMS microphone, 24 bit, on a 6-pin breakout module", "tags": ["i2s", "microphone", "mems", "module"]},
+    {"name": "6-pin breakout", "mounting": "module",
+     "pins": pins(("VDD", "VDD", "vdd"), ("GND", "GND", "gnd"), ("SCK", "SCK", "sck"), ("WS", "WS", "ws"), ("SD", "SD", "sd"), ("L/R", "L/R", "l/r"))},
+    {},
+    live={"device": "chip", "variant": "generic", "p": {"title": "INMP441", "idd": 0.0022, "pinout": "VDD:b GND:b SCK:l WS:l SD:r L/R:b"}},
+    datasheet=ds("https://invensense.tdk.com/digital/inmp441", "DS-INMP441-00 Rev 1.1"),
+    notes="Supply 1.62 V to 3.63 V. idd 2.2 mA typical (2.5 mA maximum) at 3.3 V in normal mode, Table 1. SCK is the bit clock, SD the data output. "
+          "L/R low sends the left channel, high the right one. The datasheet asks for 100 kOhm from SD to ground (Table 6). "
+          "Pads are named by their label because the header order differs between module makers. I2S data is not simulated.",
+    symbol=sym("inmp441-module", "INMP441", [-4, -4, 4, 4], [0, -3],
+               ("WS", "WS", "l", -6, -2, "in"), ("SCK", "SCK", "l", -6, 0, "in"), ("SD", "SD", "r", 6, 0, "tristate"),
+               ("VDD", "VDD", "b", -2, 6, "power_in"), ("GND", "GND", "b", 0, 6, "power_in"), ("L/R", "L/R", "b", 2, 6, "in")),
+    **MODULES))
+
+made.append(part("max98357a-module", "generic.device",
+    {"mpn": "MAX98357A", "manufacturer": "Analog Devices", "variant": "generic",
+     "description": "I2S mono class D amplifier, 3 W, on a breakout module", "tags": ["i2s", "amplifier", "class d", "audio", "module"]},
+    {"name": "7-pin breakout with speaker terminal", "mounting": "module",
+     "pins": pins(("VIN", "VIN", "vin"), ("GND", "GND", "gnd"), ("SD", "SD", "sd"), ("DIN", "DIN", "din"), ("LRC", "LRC", "lrc"),
+                  ("BCLK", "BCLK", "bclk"), ("GAIN", "GAIN", "gain"), ("OUT+", "+", "out+"), ("OUT-", "−", "out-"))},
+    {},
+    live={"device": "chip", "variant": "generic",
+          "p": {"title": "MAX98357A", "idd": 0.0024, "pinout": "VIN:l GND:l SD:l DIN:l LRC:l BCLK:l GAIN:l OUT+:r OUT-:r"}},
+    datasheet=ds("https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf", "19-6779 Rev 13"),
+    notes="Supply 2.5 V to 5.5 V. idd 2.4 mA typical at 3.7 V, quiescent (0.6 uA in shutdown, which the model does not switch to). "
+          "SD below 0.16 V shuts the chip down, 0.16 V to 0.77 V plays the average of both channels, 0.77 V to 1.4 V the right one, above 1.4 V the left one. "
+          "GAIN: open 9 dB, to GND 12 dB, to VIN 6 dB, 100 kOhm to GND 15 dB, 100 kOhm to VIN 3 dB. "
+          "The pull resistors on SD (100 kOhm down in the chip, 1 MOhm up on the Adafruit board) and the output stage are not in the model: nothing drives the speaker.",
+    symbol=sym("max98357a-module", "MAX98357A", [-4, -8, 4, 8], [0, -7.2],
+               *[(n, n, "l", -6, -6 + 2 * k, role) for k, (n, role) in enumerate(
+                   [("VIN", "power_in"), ("GND", "power_in"), ("SD", "in"), ("DIN", "in"), ("LRC", "in"), ("BCLK", "in"), ("GAIN", "in")])],
+               ("OUT+", "+", "r", 6, -2, "out"), ("OUT-", "−", "r", 6, 2, "out")),
+    **MODULES))
 
 print(f"{len(made)} parts:", ", ".join(made))
