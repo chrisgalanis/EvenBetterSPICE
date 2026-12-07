@@ -1,0 +1,156 @@
+{
+  "bspart": "1.0",
+  "kind": "generic.device",
+  "identity": {
+    "mpn": "MAX98357A",
+    "manufacturer": "Analog Devices",
+    "variant": "generic",
+    "description": "I2S mono class D amplifier, 3 W, on a breakout module",
+    "tags": ["i2s", "amplifier", "class d", "audio", "module"]
+  },
+  "package": {
+    "name": "7-pin breakout with speaker terminal",
+    "mounting": "module",
+    "pins": [
+      {
+        "number": "VIN",
+        "name": "VIN",
+        "function": "vin"
+      },
+      {
+        "number": "GND",
+        "name": "GND",
+        "function": "gnd"
+      },
+      {
+        "number": "SD",
+        "name": "SD",
+        "function": "sd"
+      },
+      {
+        "number": "DIN",
+        "name": "DIN",
+        "function": "din"
+      },
+      {
+        "number": "LRC",
+        "name": "LRC",
+        "function": "lrc"
+      },
+      {
+        "number": "BCLK",
+        "name": "BCLK",
+        "function": "bclk"
+      },
+      {
+        "number": "GAIN",
+        "name": "GAIN",
+        "function": "gain"
+      },
+      {
+        "number": "OUT+",
+        "name": "+",
+        "function": "out+"
+      },
+      {
+        "number": "OUT-",
+        "name": "−",
+        "function": "out-"
+      }
+    ]
+  },
+  "model": {
+    "live": {
+      "device": "chip",
+      "variant": "generic",
+      "p": {
+        "title": "MAX98357A",
+        "idd": 0.0024,
+        "pinout": "VIN:l GND:l SD:l DIN:l LRC:l BCLK:l GAIN:l OUT+:r OUT-:r"
+      }
+    }
+  },
+  "provenance": {
+    "author": "EvenBetterSPICE contributors (from the makers' documents)",
+    "created": "2026-12-06T21:00:00Z",
+    "tool": "parts/library/_src/build_library.py",
+    "datasheet": {
+      "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf",
+      "revision": "19-6779 Rev 13"
+    },
+    "notes": "Supply 2.5 V to 5.5 V. idd 2.4 mA typical at 3.7 V, quiescent (0.6 uA in shutdown, which the model does not switch to). SD below 0.16 V shuts the chip down, 0.16 V to 0.77 V plays the average of both channels, 0.77 V to 1.4 V the right one, above 1.4 V the left one. GAIN: open 9 dB, to GND 12 dB, to VIN 6 dB, 100 kOhm to GND 15 dB, 100 kOhm to VIN 3 dB. The pull resistors on SD (100 kOhm down in the chip, 1 MOhm up on the Adafruit board) and the output stage are not in the model: nothing drives the speaker."
+  },
+  "symbol": {
+    "id": "max98357a-module",
+    "name": "MAX98357A",
+    "body": [-4, -8, 4, 8],
+    "title": "MAX98357A",
+    "titleAt": [0, -7.2],
+    "pinNumbers": "hidden",
+    "pins": [
+      {
+        "name": "VIN",
+        "number": "VIN",
+        "at": [-6, -6],
+        "side": "l",
+        "role": "power_in"
+      },
+      {
+        "name": "GND",
+        "number": "GND",
+        "at": [-6, -4],
+        "side": "l",
+        "role": "power_in"
+      },
+      {
+        "name": "SD",
+        "number": "SD",
+        "at": [-6, -2],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "DIN",
+        "number": "DIN",
+        "at": [-6, 0],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "LRC",
+        "number": "LRC",
+        "at": [-6, 2],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "BCLK",
+        "number": "BCLK",
+        "at": [-6, 4],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "GAIN",
+        "number": "GAIN",
+        "at": [-6, 6],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "+",
+        "number": "OUT+",
+        "at": [6, -2],
+        "side": "r",
+        "role": "out"
+      },
+      {
+        "name": "−",
+        "number": "OUT-",
+        "at": [6, 2],
+        "side": "r",
+        "role": "out"
+      }
+    ]
+  }
+}

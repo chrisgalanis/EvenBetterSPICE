@@ -1,0 +1,120 @@
+{
+  "bspart": "1.0",
+  "kind": "generic.device",
+  "identity": {
+    "mpn": "INMP441",
+    "manufacturer": "TDK InvenSense",
+    "variant": "generic",
+    "description": "I2S MEMS microphone, 24 bit, on a 6-pin breakout module",
+    "tags": ["i2s", "microphone", "mems", "module"]
+  },
+  "package": {
+    "name": "6-pin breakout",
+    "mounting": "module",
+    "pins": [
+      {
+        "number": "VDD",
+        "name": "VDD",
+        "function": "vdd"
+      },
+      {
+        "number": "GND",
+        "name": "GND",
+        "function": "gnd"
+      },
+      {
+        "number": "SCK",
+        "name": "SCK",
+        "function": "sck"
+      },
+      {
+        "number": "WS",
+        "name": "WS",
+        "function": "ws"
+      },
+      {
+        "number": "SD",
+        "name": "SD",
+        "function": "sd"
+      },
+      {
+        "number": "L/R",
+        "name": "L/R",
+        "function": "l/r"
+      }
+    ]
+  },
+  "model": {
+    "live": {
+      "device": "chip",
+      "variant": "generic",
+      "p": {
+        "title": "INMP441",
+        "idd": 0.0022,
+        "pinout": "VDD:b GND:b SCK:l WS:l SD:r L/R:b"
+      }
+    }
+  },
+  "provenance": {
+    "author": "EvenBetterSPICE contributors (from the makers' documents)",
+    "created": "2026-12-06T21:00:00Z",
+    "tool": "parts/library/_src/build_library.py",
+    "datasheet": {
+      "url": "https://invensense.tdk.com/digital/inmp441",
+      "revision": "DS-INMP441-00 Rev 1.1"
+    },
+    "notes": "Supply 1.62 V to 3.63 V. idd 2.2 mA typical (2.5 mA maximum) at 3.3 V in normal mode, Table 1. SCK is the bit clock, SD the data output. L/R low sends the left channel, high the right one. The datasheet asks for 100 kOhm from SD to ground (Table 6). Pads are named by their label because the header order differs between module makers. I2S data is not simulated."
+  },
+  "symbol": {
+    "id": "inmp441-module",
+    "name": "INMP441",
+    "body": [-4, -4, 4, 4],
+    "title": "INMP441",
+    "titleAt": [0, -3],
+    "pinNumbers": "hidden",
+    "pins": [
+      {
+        "name": "WS",
+        "number": "WS",
+        "at": [-6, -2],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "SCK",
+        "number": "SCK",
+        "at": [-6, 0],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "SD",
+        "number": "SD",
+        "at": [6, 0],
+        "side": "r",
+        "role": "tristate"
+      },
+      {
+        "name": "VDD",
+        "number": "VDD",
+        "at": [-2, 6],
+        "side": "b",
+        "role": "power_in"
+      },
+      {
+        "name": "GND",
+        "number": "GND",
+        "at": [0, 6],
+        "side": "b",
+        "role": "power_in"
+      },
+      {
+        "name": "L/R",
+        "number": "L/R",
+        "at": [2, 6],
+        "side": "b",
+        "role": "in"
+      }
+    ]
+  }
+}
