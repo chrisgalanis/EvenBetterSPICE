@@ -62,6 +62,9 @@ def render():
     L += [f'| {n} | {v} | {l} | {u or "crates.io/crates/" + n} |' for n, v, l, u in rust]
     L += ['', f'## npm packages in the UI ({len(npm)})', '', '| Package | Version | Licence |', '|---|---|---|']
     L += [f'| {n} | {v} | {l} |' for n, v, l, _ in npm]
+    L += ['', '## Files in the firmware emulator', '', '| File | Licence | Source |', '|---|---|---|',
+          '| ESP32-S3 boot ROM | Apache-2.0 | https://github.com/espressif/esp-rom-elfs |',
+          '| ESP32-S3 bootloader and partition table | Apache-2.0 | https://github.com/espressif/esp-idf, https://github.com/espressif/arduino-esp32 |']
     bad = [n for n, _, l, _ in rust + npm if l == 'UNKNOWN']
     return '\n'.join(L) + '\n', bad
 

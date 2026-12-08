@@ -39,6 +39,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `compat-corpus.test.mjs` | The app's parse path opens every file saved by released versions and a save and reopen gives the same document. |
 | `console-model.test.mjs` | The console model: levels, channels, search, grouping and text export. |
 | `crash-restart-prompt.test.mjs` | After a run that ended without closing, the next start asks whether to reopen the circuits with their unsaved edits. |
+| `firmware.test.mjs` | The Firmware tab: the microphone, amplifier and speaker found on the sheet, the hints about wrong wires, pin modes and file paths. |
 | `csv-write.test.mjs` | The Analysis CSV text is byte-identical to the old export, and the pieces the desktop writes join to the same text. |
 | `curve-editor.test.mjs` | The shared curve editor's pure side: reading pasted tables, units, percent columns, log axes and interpolation. |
 | `damage.test.mjs` | The live frame damage check and the GPU dot pieces: which frames count as a visible change. |

@@ -344,6 +344,9 @@ ${tbl(['Part of the bar', 'What it does'], [
 <h3>Chat</h3>
 <p>The Chat tab (${k('Alt+9')}, desktop app) answers questions about your circuit. Select parts, wires or labels on the schematic, then type a question or click a ready-made one such as <i>"Why are these connected like this?"</i>. With nothing selected the question is about the whole circuit. Claude gets the parts with their pins, nets, values and live readings. It only explains and can't change the circuit. <b>Stop</b> ends an answer, and <b>Clear chat</b> starts over.</p>
 <p>The chat runs through Claude Code on your computer and uses its sign-in: install it from claude.com/claude-code and sign in once. Your question and the open sheet are sent to Claude when you ask. Answers can be wrong, so check them against the datasheet.</p>
+<h3>Firmware</h3>
+<p>The Firmware tab (${k('Alt+0')}, desktop app) runs the .bin file of a firmware build on an emulated ESP32-S3. Place a <b>XIAO ESP32-S3 Plus</b>, wire it up and press <b>Load firmware…</b>. The pins drive the live circuit and read it back: hold a push button on the schematic to press it. <b>Stop</b> powers the chip off and <b>Reset</b> starts it again. The serial monitor shows USB or UART0 and sends text.</p>
+<p>An I2S microphone such as the INMP441 hears your computer's microphone, and a speaker on a MAX98357A plays on your computer. If the firmware uses other pins than the schematic, the tab names the wire. Displays, Wi-Fi, Bluetooth and other microcontrollers do not run yet.</p>
 
 `;
 

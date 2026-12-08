@@ -40,6 +40,7 @@ flowchart TB
   update["crates/bs-update (signed patches)"]
   pxfm["crates/pxfm-fma (correctly rounded maths)"]
   cols["crates/bs-cols (result columns)"]
+  firmware["crates/bs-firmware (firmware on an emulated chip)"]
 
   shell --> panels --> state
   editor --> state
@@ -51,6 +52,7 @@ flowchart TB
   tauri --> cli
   tauri --> live --> engine
   tauri --> update
+  tauri --> firmware
   tauri --> verify
   cli --> engine
   cli --> models --> ngspice
@@ -82,6 +84,7 @@ The arrows point from a user to what it uses. `bs-engine` uses no other BetterSP
 | [bs-cols](crates/bs-cols/README.md) | Keeps the number columns of a big result out of `serde_json::Value`, so a long transient costs 8 bytes per number on its way to the page. | `src/lib.rs`: `Scope`, `ser`, `de` | `serde`, `serde_json` | `bs-engine`, `bs-ngspice`, `bs-cli`, `src-tauri` |
 | [pxfm-fma](crates/pxfm-fma/README.md) | A copy of the `pxfm` correctly rounded maths library with its fused multiply-add paths switched on and picked at run time. Every `exp`, `ln`, `pow` and `sin` of the engine goes through it, so results have the same bits on every CPU, in the native build and in WebAssembly. | `src/dispatch.rs`, called from `crates/bs-engine/src/math.rs` | `pxfm` | `bs-engine` |
 | [bs-unzip](crates/bs-unzip/README.md) | Unpacks the model library zip inside the Windows setups, with long paths and names as stored in the zip. | `src/main.rs` | `zip` | `scripts/installer/model-library.nsi` |
+| [bs-firmware](crates/bs-firmware/README.md) | Runs a compiled .bin on an emulated ESP32-S3 and trades pin voltages, serial text and sound with it. | `src/lib.rs`: `Chip::new`, `run`, `take` | [esp32sim](crates/esp32sim/README.md) (a copied emulator, its own workspace), `flate2` | `src-tauri/src/firmware.rs` |
 
 ### The desktop app (`src-tauri/`)
 

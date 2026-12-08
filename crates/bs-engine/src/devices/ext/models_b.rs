@@ -412,6 +412,10 @@ pub(crate) fn parse_gpio(p: &Part, names: &[String]) -> Result<Vec<(usize, Mode)
 struct Io {
     pin: usize,
     mode: Mode,
+    /// mode from `gpio`, used while no firmware drives the pin
+    rest: Mode,
+    /// pull resistors to VDD and GND that the firmware can switch (parts with `firmware` only)
+    sw: Option<(G2, G2)>,
     drv: Drive,
     edge: Edge,
     /// input level (Schmitt), last accepted
@@ -433,6 +437,25 @@ pub struct Gpio {
     run: bool,
     t_acc: f64,
     pwm_duty: Vec<(&'static str, f64)>,
+    /// the part has `firmware`: the pin modes come from the running program and change in place (`fw_<pin>`)
+    live: bool,
+    r_pull: f64,
+}
+
+/// Mode the firmware gave pin `name`: `fw_<pin>` = 0 input, 1 pull-up, 2 pull-down, 3 low, 4 high, 5 open drain low,
+/// 6 open drain released, 7 PWM at `fw_<pin>_hz` and `fw_<pin>_duty`. Anything else: not driven by firmware.
+fn firmware_mode(p: &Part, name: &str) -> Option<Mode> {
+    Some(match p.num(&format!("fw_{name}"), -1.0).round() as i64 {
+        0 => Mode::In(0),
+        1 => Mode::In(1),
+        2 => Mode::In(-1),
+        3 => Mode::Out(false),
+        4 => Mode::Out(true),
+        5 => Mode::Od(false),
+        6 => Mode::Od(true),
+        7 => Mode::Pwm(p.num(&format!("fw_{name}_hz"), 1e3).max(1e-3), p.num(&format!("fw_{name}_duty"), 0.0).clamp(0.0, 1.0)),
+        _ => return None,
+    })
 }
 
 impl Gpio {
@@ -443,6 +466,7 @@ impl Gpio {
         let rout = p.num("rout", 25.0).max(1e-3);
         let tr = p.num("tr", 10e-9);
         let rp = p.num("r_pull", 40e3);
+        let live = p.has("firmware");
         let (vdd, gnd) = (base.vdd, base.gnd);
         let mut io = Vec::new();
         let mut rst = None;
@@ -451,7 +475,8 @@ impl Gpio {
             if is_supply(&names[k]) || is_ground(&names[k]) || skip.contains(&k) {
                 continue;
             }
-            let mode = modes.iter().find(|m| m.0 == k).map_or(Mode::In(0), |m| m.1);
+            let rest = modes.iter().find(|m| m.0 == k).map_or(Mode::In(0), |m| m.1);
+            let mode = if live { firmware_mode(p, &names[k]).unwrap_or(rest) } else { rest };
             if is_reset(&names[k]) {
                 rst = Some(io.len());
                 if let Some(s) = vdd {
@@ -459,6 +484,7 @@ impl Gpio {
                 }
             }
             match mode {
+                Mode::In(_) if live => {}
                 Mode::In(1) => {
                     if let Some(s) = vdd {
                         base.pull(k, s, rp)
@@ -479,9 +505,9 @@ impl Gpio {
             };
             let n = &p.nets;
             let drv = Drive::new(n[k], vdd.map_or(0, |s| n[s]), gnd.map_or(0, |g| n[g]));
-            io.push(Io { pin: k, mode, drv, edge: Edge::new(init, tr), lv: false });
+            io.push(Io { pin: k, mode, rest, sw: live.then(Default::default), drv, edge: Edge::new(init, tr), lv: false });
         }
-        Ok(Gpio { names, base, io, rst, idd: p.num("idd", 10e-3), rout, vbor: p.num("vbor", 1.8), run: true, t_acc: 0.0, pwm_duty })
+        Ok(Gpio { names, base, io, rst, idd: p.num("idd", 10e-3), rout, vbor: p.num("vbor", 1.8), run: true, t_acc: 0.0, pwm_duty, live, r_pull: rp.max(1.0) })
     }
     pub fn build(p: &Part) -> Result<Box<dyn Device>, Diag> {
         Ok(Box::new(Gpio::new(p, names_of(p), &[])?))
@@ -517,13 +543,28 @@ impl Gpio {
     fn is_out(io: &Io) -> bool {
         !matches!(io.mode, Mode::In(_))
     }
+    /// The conductances of a switched pull pair (to VDD, to GND).
+    fn pulls(&self, io: &Io) -> (f64, f64) {
+        let g = if self.run { 1.0 / self.r_pull } else { 0.0 };
+        match io.mode {
+            Mode::In(1) => (g, 0.0),
+            Mode::In(-1) => (0.0, g),
+            _ => (0.0, 0.0),
+        }
+    }
 }
 
 impl Device for Gpio {
     fn setup(&mut self, s: &mut Setup) {
         self.base.setup(s);
-        for io in self.io.iter_mut().filter(|io| !matches!(io.mode, Mode::In(_))) {
+        let (n, live) = (self.base.nets().to_vec(), self.live);
+        let (vdd, gnd) = (self.base.vdd.map_or(0, |k| n[k]), self.base.gnd.map_or(0, |k| n[k]));
+        for io in self.io.iter_mut().filter(|io| live || Self::is_out(io)) {
             io.drv.setup(s);
+            if let Some((up, down)) = &mut io.sw {
+                *up = G2::new(s, n[io.pin], vdd);
+                *down = G2::new(s, n[io.pin], gnd);
+            }
         }
     }
     fn load(&mut self, cx: &mut LoadCtx) {
@@ -534,6 +575,32 @@ impl Device for Gpio {
                 io.drv.load(cx, g, w, 0.0);
             }
         }
+        for io in &self.io {
+            if let Some((up, down)) = &io.sw {
+                let (gu, gd) = self.pulls(io);
+                up.conductance(cx, gu);
+                down.conductance(cx, gd);
+            }
+        }
+    }
+    fn update(&mut self, p: &Part) -> Result<bool, Diag> {
+        // only the firmware's pin modes change in place, any other parameter rebuilds the part
+        let same = p.num("idd", 10e-3) == self.idd && p.num("rout", 25.0).max(1e-3) == self.rout && p.num("vbor", 1.8) == self.vbor && p.num("r_pull", 40e3).max(1.0) == self.r_pull;
+        if !self.live || !p.has("firmware") || !same || self.io.iter().any(|io| io.edge.tr != p.num("tr", 10e-9)) {
+            return Ok(false);
+        }
+        self.pwm_duty.clear();
+        for io in &mut self.io {
+            io.mode = firmware_mode(p, &self.names[io.pin]).unwrap_or(io.rest);
+            if let Mode::Pwm(_, d) = io.mode {
+                self.pwm_duty.push((intern(&format!("{}_duty", self.names[io.pin])), d));
+            }
+            let want = Self::want(io, self.t_acc + 1e-12);
+            if Self::is_out(io) && want != io.edge.target {
+                io.edge.go(self.t_acc, want);
+            }
+        }
+        Ok(true)
     }
     fn converged(&self, x: &[f64]) -> bool {
         self.base.converged(x)
@@ -611,6 +678,15 @@ impl Device for Gpio {
                 if let Some(g) = g {
                     out[g] += il;
                 }
+            }
+        }
+        for io in &self.io {
+            if let (Some((up, down)), Some(s), Some(g)) = (&io.sw, s, g) {
+                let (gu, gd) = self.pulls(io);
+                let (iu, id) = (up.v(x) * gu, down.v(x) * gd);
+                out[io.pin] += iu + id;
+                out[s] -= iu;
+                out[g] -= id;
             }
         }
     }

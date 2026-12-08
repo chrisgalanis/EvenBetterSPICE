@@ -17,7 +17,7 @@ https://bspicesim.com/try.html), the full manual online (https://bspicesim.com/m
 | Canvas | the schematic. While it runs, wire colour shows voltage and moving dots show current (see *Live look* in section 3). Hover a part for a V / I / P readout |
 | Inspector (right) | the selected part: live V / I / P, model, main parameters in groups with headings (editable while it runs, with a reset button beside a changed value), **Assign model…**, **Quick model from datasheet** (not for resistors and capacitors), **All N parameters**, **Add to scope**, **Delete**. Programmable `ctrl` blocks and `mcu` parts get a **Code** tab. A ground gets its **Ground name** |
 | Measurements (right) | every part's value, V, I and P, live |
-| Dock (bottom) | Scope, Bode, FFT, Logic, Console, Diagnostics, Activity, Modules (the pins of the modules on the sheet, Alt+8), Chat (ask Claude about the selected parts, Alt+9, desktop app) |
+| Dock (bottom) | Scope, Bode, FFT, Logic, Console, Diagnostics, Activity, Modules (the pins of the modules on the sheet, Alt+8), Chat (ask Claude about the selected parts, Alt+9, desktop app), Firmware (run a compiled .bin on the microcontroller, Alt+0, desktop app) |
 | Status bar | engine and its state (`Live MNA · WASM · running`, `native` in place of `WASM` for a circuit of 100 parts or more in the desktop app, `JS` for the fallback, then `· paused` or `· halted`, and `Live MNA · idle` on an empty sheet), ngspice state, step, cost per step, node count, frame rate, how many threads parameter steps and tolerance runs may use and how many the last run used ("Steps and tolerance 16 threads", "Last run 1 thread (a transient goes step by step)"), diagnostics count (red with errors, amber with warnings only). In a narrow window the optional readouts shrink and then hide, so the diagnostics count and the **F1** badge are never covered or cut |
 
 The window needs at least 1024 x 640 pixels, so it fits a 1366 x 768 laptop screen. It is laid out for 1440 x 900 and
@@ -1278,6 +1278,22 @@ buses and blocks. With several MCUs each has its own breakpoints, and if U2 hold
 **Show U2** link. Stopping does not change the waveform.
 
 The full reference is MCU_PERIPHERALS.md.
+
+**Run compiled firmware: the Firmware tab** (Alt+0, desktop app). It runs the .bin file your build made, unchanged, on an
+emulated ESP32-S3. Place a **XIAO ESP32-S3 Plus**, wire it up, open the tab and press **Load firmware…**. Arduino, PlatformIO and ESP-IDF
+builds work, as a merged .bin or as the app alone.
+
+- Pins: outputs, pull-ups, open drain and PWM of the firmware show in the live circuit, and the firmware reads the circuit's voltages back.
+  Hold a push button on the schematic to press it. The live view has to run, and the chip needs its 3.3 V from the circuit.
+- Sound: an I2S microphone (such as the INMP441) hears your computer's microphone, a test tone or nothing. A speaker on an I2S
+  amplifier (MAX98357A) plays on your computer, with the gain set by the GAIN pin and clipping at the supply.
+  This works only when the firmware's pins are the ones on the schematic. If they are not, the tab names the wire.
+- The serial monitor shows USB and UART0 and sends text to the firmware.
+- The chip runs at real time, the live circuit usually slower. A capacitor on a button therefore settles late.
+- Not yet: displays, Wi-Fi, Bluetooth, the right channel of a stereo output, and other microcontrollers. The clock and data wires of I2S and
+  other buses rest at 0 V in the live view.
+
+An example with its source is in `crates/bs-firmware/firmware/push-to-talk`: hold the button to record, release it to hear yourself.
 
 ## 11. Working with an AI agent
 

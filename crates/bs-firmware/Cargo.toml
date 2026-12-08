@@ -1,0 +1,14 @@
+[package]
+name = "bs-firmware"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Runs compiled microcontroller firmware next to the circuit: chip emulator, pins, microphone and amplifier wiring"
+
+[dependencies]
+esp32s3 = { path = "../esp32sim/esp32s3" }
+emu-core = { path = "../esp32sim/emu-core" }
+esp-soc = { path = "../esp32sim/esp-soc" }
+esp-periph = { path = "../esp32sim/esp-periph" }
+flate2 = "1"
+serde.workspace = true

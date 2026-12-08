@@ -1,0 +1,14 @@
+[package]
+name = "esp-soc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository = "https://github.com/mikroverk/esp32sim"
+description = "The machine around an Espressif SoC: scheduler, device time, console, scripts, web push, loaders, boards — generic over the chip"
+
+[dependencies]
+emu-core = { path = "../emu-core" }
+esp-periph = { path = "../esp-periph" }
+
+[features]
+wasm-cpu-profile = []

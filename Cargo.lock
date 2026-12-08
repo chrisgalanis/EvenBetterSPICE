@@ -278,6 +278,7 @@ dependencies = [
  "bs-cli",
  "bs-cols",
  "bs-engine",
+ "bs-firmware",
  "bs-import",
  "bs-live",
  "bs-ngspice",
@@ -416,6 +417,18 @@ dependencies = [
  "rhai",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "bs-firmware"
+version = "1.1.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "esp32s3",
+ "flate2",
+ "serde",
 ]
 
 [[package]]
@@ -1178,6 +1191,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
+name = "emu-core"
+version = "0.4.0"
+
+[[package]]
 name = "endi"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1229,6 +1246,31 @@ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "esp-periph"
+version = "0.4.0"
+dependencies = [
+ "emu-core",
+]
+
+[[package]]
+name = "esp-soc"
+version = "0.4.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+]
+
+[[package]]
+name = "esp32s3"
+version = "0.4.0"
+dependencies = [
+ "emu-core",
+ "esp-periph",
+ "esp-soc",
+ "xtensa-lx7",
 ]
 
 [[package]]
@@ -5753,6 +5795,13 @@ dependencies = [
  "libc",
  "once_cell",
  "pkg-config",
+]
+
+[[package]]
+name = "xtensa-lx7"
+version = "0.4.0"
+dependencies = [
+ "emu-core",
 ]
 
 [[package]]

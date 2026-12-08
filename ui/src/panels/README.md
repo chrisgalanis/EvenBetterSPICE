@@ -18,6 +18,7 @@ The docked tools and dialogs of the app, one subfolder each. `shell/App.tsx` mou
 | `console/` | The Console panel. |
 | `diagnostics/` | The Diagnostics panel. |
 | `examples/` | The Examples menu and dialog. |
+| `firmware/` | The Firmware panel: run a compiled .bin on the microcontroller, with this computer's microphone and speaker (desktop app). |
 | `export/` | File > Export image. |
 | `import/` | File > Import and the import report. |
 | `inspector/` | The Inspector: part, wire and probe fields, curve and code editors. |

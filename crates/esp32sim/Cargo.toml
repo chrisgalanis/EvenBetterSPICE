@@ -1,0 +1,9 @@
+# Own workspace: the crates are kept as upstream has them (see README.md) and are path dependencies of crates/bs-firmware.
+[workspace]
+resolver = "2"
+members = ["emu-core", "esp-periph", "esp-soc", "xtensa-lx7", "esp32s3"]
+
+[workspace.package]
+version = "0.4.0"
+edition = "2021"
+license = "MIT"
