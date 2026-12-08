@@ -6,8 +6,9 @@ The Firmware tab of the bottom dock (`../scope/Dock.tsx`), in the desktop app on
 
 | File | What it does |
 |---|---|
-| `Firmware.tsx` | The `Firmware` component: file, Start, Stop, Reset, sound, what is wrong, serial monitor. |
+| `Firmware.tsx` | The `Firmware` component: file, Start, Stop, Reset, sound, what is wrong, displays, serial monitor. |
 | `audio.ts` | `Audio`: this computer's microphone and speaker. The worklet is `ui/public/mic-worklet.js`. |
 | `firmware.css` | Its styles. |
-| `state.ts` | `choose()`, `start()`, `stop()` and the loop between chip, circuit and sound. |
-| `wiring.ts` | What the sheet connects to the chip, what keeps the sound from working, the amplifier's gain. Pure. |
+| `picture.ts` | Paints what a display shows on a canvas: pixels or the characters of an LCD. |
+| `state.ts` | `choose()`, `start()`, `stop()` and the loop between chip, circuit, sound and displays. The pictures go to `ui/src/state/screens.ts`, where the editor takes them. |
+| `wiring.ts` | What the sheet connects to the chip, what keeps sound, displays and touch from working, the amplifier's gain, the backlight. Pure. |

@@ -22,6 +22,7 @@ Every mutation goes through a function that records `{ author: 'user' | 'ai:<nam
 | `predictor.ts` | The Newton predictor setting for Simulate transients. |
 | `probeNames.ts` | Naming a probe as one undo step. |
 | `runPhase.ts` | The wrap-up phase of a Simulate run: receiving, reading and drawing a big result. |
+| `screens.ts` | Pictures of the displays that running firmware draws on, and where they go on the schematic. |
 | `session.ts` | Restores the open tabs at start-up. |
 | `sessionCore.ts` | Pure part of session restore: what is kept per tab and what a restart does with it. |
 | `sim.ts` | Live engine state: running, speed, time, latest frame, traces and diagnostics. |

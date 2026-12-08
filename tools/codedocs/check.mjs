@@ -19,10 +19,10 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 /** A folder with one of these files (or a Cargo.toml or package.json) is a source folder. */
 export const SOURCE = /\.(rs|ts|tsx|js|mjs|cjs|py|sh|ps1|bat|css|html|nix)$/;
 
-/** Data folders: one README.md at the top describes the whole tree. A `_src` folder inside one is source again. */
+/** Data folders and copies of other projects' source: one README.md at the top describes the whole tree. A `_src` folder inside one is source again. */
 export const DATA = [
   'examples', 'library', 'parts', 'ui/public', 'verification/circuits', 'verification/params', 'tests/fixtures',
-  'crates/bs-engine/tests/circuits', 'crates/bs-import/tests/fixtures', 'docs',
+  'crates/bs-engine/tests/circuits', 'crates/bs-import/tests/fixtures', 'docs', 'crates/esp32sim', 'crates/bs-firmware/firmware',
 ];
 
 /** Paths the public mirror drops, as public-exclude.txt lists them (files, folders ending in /, glob: lines). */

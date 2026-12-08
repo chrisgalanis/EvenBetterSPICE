@@ -6,13 +6,16 @@ import * as S from '@/state/sim';
 import { rememberPref } from '@/state/ui';
 import { tauriInvoke } from '@/agent/desktop';
 import { Audio, type Source } from './audio';
-import { forChip, fullPath, fullScaleVolts, liveMode, problems, storedPath, wiring, type PinMode, type Route, type Wired } from './wiring';
+import { paint, type Picture } from './picture';
+import { liveScreens, screenClock } from '@/state/screens';
+import { brightness, forChip, fullPath, fullScaleVolts, liveMode, problems, screenProblems, storedPath, touchable, wiring, type PinMode, type Route, type ScreenLive, type Wired } from './wiring';
 
 interface Report {
   time: number; seq: number; pins: Record<string, PinMode>; usb: string; uart0: string; i2s: Route[]; rate: number; sound: number[];
   resets: number; fault: string | null; powered: boolean; slow: boolean;
+  i2c: [number, number][]; lostSpi: { clk: number | null; mosi: number | null } | null; screens?: [string, Picture][];
 }
-const EVERY_MS = 15, KEEP_TEXT = 40000;
+const EVERY_MS = 15, PICTURE_MS = 35, KEEP_TEXT = 40000;
 
 /** The part whose firmware runs. */
 export const active = signal<string | null>(null);
@@ -22,6 +25,8 @@ export const micError = signal('');
 /** Chip state for the status line, refreshed about 5 times a second. */
 export const status = signal<{ time: number; powered: boolean; slow: boolean; resets: number; fault: string | null } | null>(null);
 export const hints = signal<string[]>([]);
+/** Displays of the running firmware, for the tab. */
+export const screenIds = signal<string[]>([]);
 export const level = signal<{ mic: number; out: number }>({ mic: 0, out: 0 });
 export const serial = signal<{ usb: string; uart0: string }>({ usb: '', uart0: '' });
 export const source = signal<Source>('mic');
@@ -29,7 +34,7 @@ export const volume = signal(0.8);
 rememberPref('firmwareSource', source, v => ['mic', 'tone', 'silence'].includes(v as string));
 rememberPref('firmwareVolume', volume, v => typeof v === 'number' && v >= 0 && v <= 1);
 
-interface Run { run: number; id: string; key: string; tab: number; audio: Audio; typed: string; typedUart0: boolean; reset: boolean; pads: Wired['pads'] }
+interface Run { run: number; id: string; key: string; tab: number; audio: Audio; typed: string; typedUart0: boolean; reset: boolean; pads: Wired['pads']; fingers: [string, [number, number] | null][] }
 let now: Run | null = null;
 const message = (e: unknown) => String((e as any)?.message ?? e);
 
@@ -54,7 +59,7 @@ export async function start(id: string) {
   audio.setVolume(volume.peek());
   try {
     const run = await tauriInvoke<number>('firmware_start', { path: fullPath(file, C.filePath.peek()), wiring: forChip(w) });
-    now = { run, id, key, tab, audio, typed: '', typedUart0: false, reset: false, pads: w.pads };
+    now = { run, id, key, tab, audio, typed: '', typedUart0: false, reset: false, pads: w.pads, fingers: [] };
     active.value = id;
     if (w.mic) void listen(now);
     void loop(now);
@@ -77,7 +82,8 @@ export function stop() {
   tauriInvoke('firmware_stop', { run: r.run }).catch(e => console.warn('firmware_stop', e));
   // the pins go back to the modes written in the part
   if (C.activeDoc.peek() === r.tab) for (const p of r.pads) S.pressParam(r.key, `fw_${p.name}`, -1);
-  active.value = null; status.value = null; hints.value = []; level.value = { mic: 0, out: 0 }; micError.value = '';
+  liveScreens.clear(); screenClock.n++;
+  active.value = null; screenIds.value = []; status.value = null; hints.value = []; level.value = { mic: 0, out: 0 }; micError.value = '';
 }
 
 export function restart() { if (now) now.reset = true; }
@@ -94,6 +100,8 @@ async function loop(r: Run) {
   let told: Record<string, string> = {};
   const due: { seq: number; frame: number }[] = [];
   let frames = 0, seen = 0, shown = 0, micPeak = 0, outPeak = 0, routes: Route[] = [];
+  let asked = 0, lost: Report['lostSpi'] = null, modes: Record<string, PinMode> = {};
+  const pictures = new Map<string, Picture>(), light = new Map<string, number>(), panels = new Map<string, HTMLCanvasElement>();
   const offFrame = S.frame.subscribe(() => { frames++; });
   try {
     while (now === r) {
@@ -118,7 +126,7 @@ async function loop(r: Run) {
         if (w.mic) micV = across(v(w.mic.id), w.mic.pins.vdd, w.mic.pins.gnd);
         if (w.amp) { const p = v(w.amp.id); ampV = across(p, w.amp.pins.vdd, w.amp.pins.gnd); sdV = across(p, w.amp.pins.sd, w.amp.pins.gnd); }
         const wires = forChip(w), text = JSON.stringify(wires);
-        if (text !== sent) { input.wiring = wires; sent = text; }
+        if (text !== sent) { input.wiring = wires; sent = text; lost = null; }
         r.pads = w.pads;
       }
       if (w?.mic) {
@@ -127,11 +135,43 @@ async function loop(r: Run) {
         micPeak = Math.max(micPeak, peak(pcm) / 32768);
         input.mic = Array.from(pcm); input.micRate = r.audio.rate;
       }
+      const t0 = performance.now();
+      if (w?.screens.length && t0 - asked >= PICTURE_MS) { input.screens = true; asked = t0; }
+      if (r.fingers.length) {
+        // a tap shorter than one turn still goes down first and up the next time
+        const up = r.fingers.findIndex(([, at], k) => k > 0 && (at === null) !== (r.fingers[0][1] === null));
+        input.touch = r.fingers.splice(0, up < 0 ? r.fingers.length : up).slice(-1);
+      }
       if (r.typed) { input.text = r.typed; input.textUart0 = r.typedUart0; r.typed = ''; }
-      if (r.reset) { input.reset = true; r.reset = false; told = {}; }
+      if (r.reset) { input.reset = true; r.reset = false; told = {}; lost = null; }
       const rep = await tauriInvoke<Report>('firmware_sync', { run: r.run, input });
       if (now !== r) return;
       routes = rep.i2s;
+      modes = rep.pins;
+      lost = rep.lostSpi ?? lost;
+      // live readings of a display: its supply, backlight pin and contrast
+      const look = (id: string, p: { vdd: number; gnd: number; led: number }): ScreenLive => {
+        const f = S.frame.peek(), v = f && S.partReading(id, f)?.pinV, x = f?.extra?.[id] as Record<string, number> | undefined;
+        const diff = (a: number) => (v && a >= 0 && p.gnd >= 0 && isFinite(v[a] - v[p.gnd]) ? v[a] - v[p.gnd] : null);
+        return { vdd: diff(p.vdd), led: diff(p.led), contrast: typeof x?.contrast === 'number' ? x.contrast : null };
+      };
+      for (const [id, p] of rep.screens ?? []) { pictures.set(id, p); light.delete(id); }
+      if (here && w) {
+        for (const s of w.screens) {
+          const p = pictures.get(s.id);
+          if (!p) continue;
+          const b = rep.powered ? Math.round(brightness(s, look(s.id, s.pins), modes) * 20) / 20 : 0;
+          if (light.get(s.id) === b && liveScreens.has(s.id)) continue;
+          light.set(s.id, b);
+          let c = panels.get(s.id);
+          if (!c) { c = document.createElement('canvas'); panels.set(s.id, c); }
+          paint(c, p, b);
+          liveScreens.set(s.id, { picture: c, touch: touchable(s) ? at => { r.fingers.push([s.id, at]); } : undefined });
+          screenClock.n++;
+        }
+        for (const id of [...liveScreens.keys()]) if (!w.screens.some(s => s.id === id)) liveScreens.delete(id);
+      } else if (liveScreens.size) liveScreens.clear();
+      if (liveScreens.size !== screenIds.peek().length || screenIds.peek().some(id => !liveScreens.has(id))) screenIds.value = [...liveScreens.keys()];
 
       // a new or restarted engine has forgotten the modes
       if (engine !== S.liveDoc() || S.time.peek() < engineT) { engine = S.liveDoc(); told = {}; }
@@ -163,7 +203,7 @@ async function loop(r: Run) {
         status.value = { time: rep.time, powered: rep.powered, slow: rep.slow, resets: rep.resets, fault: rep.fault };
         level.value = { mic: micPeak, out: outPeak };
         micPeak = outPeak = 0;
-        if (w) { const h = problems(w, routes, { mic: micV, amp: ampV, sd: sdV }); if (h.join() !== hints.peek().join()) hints.value = h; }
+        if (w) { const h = [...problems(w, routes, { mic: micV, amp: ampV, sd: sdV }), ...w.screens.flatMap(s => screenProblems(w!, s, look(s.id, s.pins), rep.i2c, lost))]; if (h.join() !== hints.peek().join()) hints.value = h; }
       }
       await new Promise(ok => setTimeout(ok, EVERY_MS));
     }

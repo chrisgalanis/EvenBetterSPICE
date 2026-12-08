@@ -5,6 +5,7 @@ import * as C from '@/state/circuit';
 import * as S from '@/state/sim';
 import { canRun, wiring } from './wiring';
 import * as F from './state';
+import { liveScreens, pointOn, screenClock } from '@/state/screens';
 import './firmware.css';
 
 const picked = signal<string | null>(null);
@@ -14,6 +15,41 @@ const line = signal('');
 const Meter = ({ v, label }: { v: number; label: string }) => (
   <span class="fw-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)}><i style={{ width: `${Math.min(100, Math.sqrt(v) * 100)}%` }} /></span>
 );
+
+function Screen({ id }: { id: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), down = useRef(false);
+  useEffect(() => {
+    let seen = -1, raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const c = ref.current, from = liveScreens.get(id)?.picture;
+      if (!c || !from?.width || seen === screenClock.n) return;
+      seen = screenClock.n;
+      if (c.width !== from.width || c.height !== from.height) { c.width = from.width; c.height = from.height; }
+      // whole dots when enlarged, smooth when made smaller
+      c.style.imageRendering = c.clientWidth >= c.width && c.clientHeight >= c.height ? 'pixelated' : 'auto';
+      c.getContext('2d')!.drawImage(from, 0, 0);
+    };
+    tick();
+    return () => { cancelAnimationFrame(raf); if (down.current) liveScreens.get(id)?.touch?.(null); };
+  }, [id]);
+  const move = (e: PointerEvent) => {
+    const c = ref.current!, b = c.getBoundingClientRect();
+    // the picture keeps its shape, so there can be empty bands beside or above it
+    const k = Math.min(b.width / c.width, b.height / c.height), w = c.width * k, h = c.height * k;
+    const u = (e.clientX - b.left - (b.width - w) / 2) / w, v = (e.clientY - b.top - (b.height - h) / 2) / h;
+    if (u >= 0 && u <= 1 && v >= 0 && v <= 1) { down.current = true; liveScreens.get(id)?.touch?.(pointOn(c, u, v)); }
+  };
+  const up = () => { if (down.current) { down.current = false; liveScreens.get(id)?.touch?.(null); } };
+  return (
+    <figure class="fw-screen">
+      <canvas ref={ref} role="img" aria-label={`Screen of ${id}`}
+        onPointerDown={e => { if (e.button !== 0 || !liveScreens.get(id)?.touch) return; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
+        onPointerMove={e => { if (down.current) move(e); }} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} />
+      <figcaption>{id}</figcaption>
+    </figure>
+  );
+}
 
 function Serial() {
   const box = useRef<HTMLPreElement>(null), atEnd = useRef(true);
@@ -49,9 +85,10 @@ export function Firmware() {
     </div>
   );
   const file = String(part?.p?.firmware ?? ''), w = part ? wiring(doc, C.topology.value, id) : null, st = F.status.value;
+  const screens = F.screenIds.value;
   const state = F.starting.value ? 'Starting…' : !on ? 'Stopped' : !st ? 'Starting…' : st.fault ? 'Stopped by a fault' : !st.powered ? `${id} has no power` : `Running, ${st.time.toFixed(1)} s`;
   return (
-    <div class="fw">
+    <div class={'fw' + (screens.length ? ' with-screens' : '')}>
       <div class="fw-side">
         <div class="fw-row">
           {chips.length > 1 && !on
@@ -89,6 +126,7 @@ export function Firmware() {
         {F.hints.value.map(h => <p key={h} class="fw-warn">{h}</p>)}
         {!on && !!file && !!w?.mic && F.source.value === 'mic' && <p class="fw-note">Start turns on this computer's microphone. The sound stays on this computer. Use headphones if the circuit whistles.</p>}
       </div>
+      {!!screens.length && <div class="fw-screens">{screens.map(s => <Screen key={s} id={s} />)}</div>}
       <Serial />
     </div>
   );

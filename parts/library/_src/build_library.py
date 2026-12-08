@@ -615,4 +615,22 @@ made.append(part("max98357a-module", "generic.device",
                ("OUT+", "+", "r", 6, -2, "out"), ("OUT-", "−", "r", 6, 2, "out")),
     **MODULES))
 
+# the 14-pin header in the order of the maker's pin table
+TFT = [("VCC", "power_in"), ("GND", "power_in"), ("CS", "in"), ("RESET", "in"), ("DC", "in"), ("SDI", "in"), ("SCK", "in"), ("LED", "in"), ("SDO", "tristate"),
+       ("T_CLK", "in"), ("T_CS", "in"), ("T_DIN", "in"), ("T_DO", "tristate"), ("T_IRQ", "out")]
+made.append(part("msp2807-module", "generic.device",
+    {"mpn": "MSP2807", "manufacturer": "LCDWIKI", "variant": "generic",
+     "description": "2.8 inch TFT touch screen, 240 x 320, SPI, ILI9341 and XPT2046, on a 14-pin module",
+     "tags": ["tft", "lcd", "display", "touch", "spi", "ili9341", "xpt2046", "module"]},
+    {"name": "14-pin module", "mounting": "module", "pins": pins(*[(str(k + 1), n, n.lower()) for k, (n, _) in enumerate(TFT)])},
+    {},
+    live={"device": "chip", "variant": "generic", "p": {"title": "ILI9341 touch", "idd": 0.094, "pinout": " ".join(f"{n}:l" for n, _ in TFT)}},
+    datasheet=ds("http://www.lcdwiki.com/2.8inch_SPI_Module_ILI9341_SKU:MSP2807", "MSP2807"),
+    notes="Supply 3.3 V to 5 V, logic 3.3 V. idd 94 mA is the maker's 0.31 W at 3.3 V with the backlight on (an estimate). The model draws it from VCC all the time, "
+          "also with LED low. LED high lights the backlight. DC low is a command, high is data. T_IRQ is low while the screen is touched. "
+          "The picture and the touch work while firmware runs (Firmware tab). Without it the pins only have their electrical levels.",
+    symbol=sym("msp2807-module", "2.8\" TFT touch", [-10, -15, 12, 15], [3, -14],
+               *[(str(k + 1), n, "l", -12, -13 + 2 * k, role) for k, (n, role) in enumerate(TFT)]),
+    **MODULES))
+
 print(f"{len(made)} parts:", ", ".join(made))

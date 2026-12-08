@@ -11,6 +11,7 @@ fn wiring() -> Wiring {
         pins: vec![1, BUTTON, AMP_SD, 4, 5, 6, 7, 8, 9],
         mic: Some(Mic { bclk: 7, ws: 8, data: 5, right: false }),
         amp: Some(Amp { bclk: 7, ws: 8, data: 9, enable: Some(AMP_SD) }),
+        ..Default::default()
     }
 }
 
