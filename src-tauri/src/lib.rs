@@ -37,6 +37,7 @@ mod agent_api;
 mod bugreport; // 1.0.0: Help > Report a problem > Send
 mod browser; // 0.8.2: the app in a web browser (betterspice --browser, View > Open in browser)
 mod chat; // the Chat tab: Claude through the user's own Claude Code
+mod speech; // Jarvis's voice: text to sound on this computer
 mod firmware; // the Firmware tab: compiled firmware on an emulated chip
 mod commands;
 mod desktop;
@@ -266,6 +267,7 @@ pub fn run() {
             browser::open_issue_page,
             bugreport::send_report,
             chat::chat_ready, chat::chat_ask, chat::chat_stop,
+            speech::speech_status, speech::speech_install, speech::speech_cancel, speech::speech_say,
             firmware::pick_firmware, firmware::firmware_start, firmware::firmware_sync, firmware::firmware_stop,
         ])
         .run(tauri::generate_context!())

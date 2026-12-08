@@ -31,6 +31,8 @@ The only thing the desktop app sends by itself is the **update check**.
   simulation results and pictures of the schematic, and change the circuit. Short commands such as "open the oscilloscope" stay on your computer.
 - **Voice input** in the Jarvis layout uses the microphone from your click until you stop talking. The speech recognition of your system
   turns it into text, and its maker may do that on its servers (on a Mac, Apple). BetterSPICE does not save the sound.
+- **Jarvis's voice** is downloaded from the sherpa-onnx project's GitHub releases, only when you press Download. After that the speech is
+  made on your computer and nothing is sent.
 - **The Firmware tab** uses your computer's microphone only while firmware runs on a circuit with a microphone and *this computer's
   microphone* is chosen. The sound goes to the emulated chip on your computer, is not saved and never leaves it.
 - **Help > Suggest a feature > Send** sends a suggestion you wrote, with up to 3 pictures you chose, only when you press Send (see Suggest a feature).

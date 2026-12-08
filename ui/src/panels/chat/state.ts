@@ -7,6 +7,7 @@ import { isDesktop, tauriInvoke } from '@/agent/desktop';
 import { jarvis, followAI } from '@/state/ui';
 import { runCommand } from '@/shell/commands';
 import { said } from '@/shell/jarvis/say';
+import { hush, speak, wake } from '@/shell/jarvis/speak';
 import { WINDOWS, openWindow, closeWindow, closeAll } from '@/shell/jarvis/windows';
 import { addStep, circuitText, promptText, subjects, type ChatMessage } from './context';
 
@@ -36,6 +37,7 @@ function listen() {
 export async function send(text: string) {
   const t = text.trim(), s = t && said(t);
   if (!t) return;
+  hush(); wake();
   if (!s) return ask(t);
   if (asking.peek()) return; // Claude is at work on the same circuit: Stop comes first
   const names = (l: (keyof typeof WINDOWS)[]) => l.map(w => WINDOWS[w].title).join(', ');
@@ -52,6 +54,7 @@ export async function send(text: string) {
   }
   draft.value = '';
   messages.value = [...messages.peek(), { role: 'user', text: t }, { role: 'claude', text: reply }];
+  void speak(reply);
 }
 
 /** Whether the changes of an answer are still the last ones, so that they can be taken back together. */
@@ -92,7 +95,7 @@ export async function ask(question: string) {
   try {
     await listen();
     const text = await tauriInvoke<string>('chat_ask', { id, prompt, design });
-    if (asking.peek() === id) setLast({ text });
+    if (asking.peek() === id) { setLast({ text }); if (design) void speak(text); }
   } catch (e) {
     if (asking.peek() === id) setLast({ error: String((e as any)?.message ?? e) });
   } finally {
@@ -104,6 +107,7 @@ export async function ask(question: string) {
 }
 
 export function stop() {
+  hush();
   const id = asking.peek();
   if (!id) return;
   asking.value = '';

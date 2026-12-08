@@ -12,6 +12,7 @@ after(() => vite.close());
 const { said } = await vite.ssrLoadModule('/src/shell/jarvis/say.ts');
 const W = await vite.ssrLoadModule('/src/shell/jarvis/windows.ts');
 const { addStep } = await vite.ssrLoadModule('/src/panels/chat/context.ts');
+const { spoken } = await vite.ssrLoadModule('/src/shell/jarvis/spoken.ts');
 const L = await vite.ssrLoadModule('/src/editor/looks.ts');
 
 test('short commands open and close windows, alone or together', () => {
@@ -55,6 +56,14 @@ test('the steps of an answer: named for a person, the same one only once in a ro
   let s = [];
   for (const t of ['get_circuit', 'check_drawing', 'apply', 'place_part', 'simulate', 'get_circuit']) s = addStep(s, t);
   assert.deepEqual(s, ['Reading the circuit', 'Editing the circuit', 'Simulating', 'Reading the circuit']);
+});
+
+test('what is read aloud: no markdown, units as words, sentence by sentence', () => {
+  assert.deepEqual(spoken('I changed **R2** from 68\u202fkΩ to `31.6 kΩ`. It blinks at 1.97 Hz.\n\n- LED peak: 11.4 mA\n- C1: 10 µF'),
+    ['I changed R2 from 68 kilohms to 31.6 kilohms.', 'It blinks at 1.97 hertz.', 'LED peak: 11.4 milliamps.', 'C1: 10 microfarads.']);
+  assert.deepEqual(spoken('1 V, 2 V and −3 V at ±20 %, 10–20 mH'), ['1 volt, 2 volts and minus 3 volts at plus or minus 20 percent, 10 to 20 millihenries.']);
+  assert.deepEqual(spoken('  \n- \n'), []);
+  assert.ok(spoken('word '.repeat(300)).every(s => s.length <= 301));
 });
 
 const css = readFileSync(path.join(here, '../src/styles/tokens.css'), 'utf8');

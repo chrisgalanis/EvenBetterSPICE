@@ -21,6 +21,7 @@ import { Windows } from './FloatWindows';
 import { drawn, openWindow, stage, isOpen } from './windows';
 import { focusBar } from './bar';
 import { canListen, cancelListening, listen, listening, stopListening, voiceError } from './voice';
+import { cancelVoice, checkVoice, getVoice, hush, loading, muted, setMuted, speakError, speaking, voice, wake } from './speak';
 import './jarvis.css';
 
 /** Menus and toolbar for work by hand, hidden until asked for. */
@@ -29,7 +30,7 @@ const tools = signal(false);
 /** The circle: still, turning while Jarvis works, bright while it listens. */
 function Core({ big }: { big?: boolean }) {
   return (
-    <svg class={'jv-core' + (big ? ' big' : '') + (listening.value ? ' hears' : asking.value ? ' works' : '')} viewBox="-50 -50 100 100" aria-hidden="true">
+    <svg class={'jv-core' + (big ? ' big' : '') + (listening.value || speaking.value ? ' hears' : asking.value ? ' works' : '')} viewBox="-50 -50 100 100" aria-hidden="true">
       <circle r="46" class="dash" /><circle r="38" class="thin" />
       <g class="turn"><path d="M0-42V-32M0 42V32" class="tick" /><path d="M-26-26 26 26M-26 26 26-26" class="spoke" /></g>
       <circle r="27" class="ring" /><circle r="14" class="eye" />
@@ -40,7 +41,7 @@ function Core({ big }: { big?: boolean }) {
 function Head() {
   const faults = badgeDiags.value, bad = faults.some(d => d.severity === 'error');
   const last = messages.value[messages.value.length - 1], step = last?.steps?.[last.steps.length - 1];
-  const state = listening.value ? 'Listening' : asking.value ? step || 'Thinking' : emptySheet.value ? 'Ready' : S.halted.value ? 'Halted' : S.running.value ? 'Running' : 'Paused';
+  const state = listening.value ? 'Listening' : asking.value ? step || 'Thinking' : speaking.value ? 'Speaking' : emptySheet.value ? 'Ready' : S.halted.value ? 'Halted' : S.running.value ? 'Running' : 'Paused';
   return (
     <header class="jv-head">
       <Core />
@@ -55,6 +56,10 @@ function Head() {
         <button class="jv-btn" disabled={!C.canUndo.value} title="Undo" aria-label="Undo" onClick={() => runCommand('edit.undo')}><Icon name="undo" size={16} /></button>
         <button class="jv-btn" disabled={!C.canRedo.value} title="Redo" aria-label="Redo" onClick={() => runCommand('edit.redo')}><Icon name="redo" size={16} /></button>
         <button class="jv-btn" disabled={emptySheet.value} title="Run or pause the live simulation" onClick={() => runCommand('sim.toggle')}><Icon name={S.running.value && !emptySheet.value ? 'pause' : 'play'} size={16} />{S.running.value && !emptySheet.value ? 'Pause' : 'Run'}</button>
+        {voice.value && voice.value.state !== 'unsupported' && (
+          <button class={'jv-btn' + (muted.value ? '' : ' on')} aria-pressed={!muted.value} title={muted.value ? 'Jarvis is muted. Click to let him read his answers aloud.' : 'Jarvis reads his answers aloud. Click to mute him.'} aria-label="Jarvis's voice" onClick={() => setMuted(!muted.value)}>
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d={'M2.5 7v4h3l4 3.5v-11l-4 3.5z' + (muted.value ? 'M12 7l4 4M16 7l-4 4' : 'M12 6.5a3.5 3.5 0 0 1 0 5M14 4.5a6.5 6.5 0 0 1 0 9')} /></svg>
+          </button>)}
         <button class={'jv-btn' + (tools.value ? ' on' : '')} aria-pressed={tools.value} title="Show the menus and the drawing tools" onClick={() => { tools.value = !tools.value; }}>Tools</button>
       </div>
     </header>
@@ -83,7 +88,7 @@ function Bar() {
   const go = (t: string) => { void send(t); };
   const quick = names.length ? ['What does this do?', 'Why is it connected like this?', 'Suggest a better value']
     : emptySheet.value ? [] : ['Explain this circuit', 'Check the design', isOpen('scope').value ? 'Close the oscilloscope' : 'Open the oscilloscope'];
-  const mic = () => { if (listening.peek()) stopListening(); else listen(t => { draft.value = t; }, t => go(t)); };
+  const mic = () => { if (listening.peek()) stopListening(); else { hush(); wake(); listen(t => { draft.value = t; }, t => go(t)); } };
   return (
     <form class={'jv-bar' + (fresh ? ' fresh' : '')} onSubmit={e => { e.preventDefault(); go(draft.value); }}>
       {fresh && <div class="jv-chips">{IDEAS.map(q => <button key={q} type="button" onClick={() => { draft.value = q; focusBar(); }}>{q}</button>)}</div>}
@@ -108,6 +113,10 @@ function Bar() {
         {listening.value && <span class="jv-wave" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ animationDelay: `${-i * 0.17}s` }} />)}</span>}
         {busy ? <button class="jv-btn" type="button" onClick={stop}>Stop</button> : <button class="jv-btn pri" type="submit" disabled={!draft.value.trim()}>Send</button>}
       </div>
+      {loading.value !== null
+        ? <p class="jv-fine" role="status">Getting Jarvis's voice: {Math.round(loading.value * 100)} %. <button type="button" class="linkbtn" onClick={cancelVoice}>Cancel</button></p>
+        : voice.value?.state === 'missing' && !muted.value && <p class="jv-fine">Jarvis can read his answers aloud. His voice is a free download of {voice.value.mb} MB from GitHub and runs on this computer. <button type="button" class="linkbtn" onClick={() => void getVoice()}>Download</button> <button type="button" class="linkbtn" onClick={() => setMuted(true)}>No, stay silent</button></p>}
+      {speakError.value && <p class="chat-err" role="alert">{speakError.value}</p>}
       {voiceError.value && <p class="chat-err" role="alert">{voiceError.value}</p>}
       {ready.value === false
         ? <p class="chat-err">Jarvis uses Claude Code, which was not found on this computer. Install it from claude.com/claude-code and sign in. <button type="button" class="linkbtn" onClick={() => void checkReady()}>Look again</button></p>
@@ -127,7 +136,7 @@ drawn.parts = () => {
 
 export function Jarvis() {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { void checkReady(); focusBar(); return cancelListening; }, []);
+  useEffect(() => { void checkReady(); void checkVoice(); focusBar(); return () => { cancelListening(); hush(); }; }, []);
   useLayoutEffect(() => {
     const el = box.current!, read = () => { stage.value = { w: el.clientWidth, h: el.clientHeight }; };
     read();

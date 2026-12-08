@@ -21,6 +21,10 @@ corrects it.
   twice as fast", "use a 5 V supply".
 - **Speak**: click the microphone, talk, and stop. The words are sent when you stop talking. Esc throws them away. Your system turns
   speech into text and asks for permission the first time.
+- **Jarvis answers aloud.** The first time, click **Download** under the bar to get his voice (about 340 MB, once). The speaker button at
+  the top right mutes him, and the app remembers it. He stops talking when you send a message, click the microphone or press Stop. The
+  speech is made on your computer. To use another voice, put a Piper voice as [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)
+  packs them (`vits-piper-*`) into the folder `voice/own` of the settings folder: the `.onnx` file, `tokens.txt` and `espeak-ng-data`.
 - **Ask about parts or change them**: select them on the schematic. Their names appear above the bar, and the next question or change is about them.
 - **Windows on demand**: "open the oscilloscope", "show the logic analyzer and the inspector", "close everything". Also: Bode plot,
   spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules and user guide. Drag a window by
