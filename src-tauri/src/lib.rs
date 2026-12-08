@@ -22,8 +22,11 @@
 //!   (events `app://recent`, `app://open-files`, `app://save-and-close`); window state and single instance
 //! - `agent_reply`, `agent_emit`, `agent_info`: the in-webview side of the control API (see agent_api.rs)
 //! - `browser_open`: View > Open in browser (browser.rs: `--browser` serves this UI to a browser on 127.0.0.1:47810)
-//! - `chat_ready() -> bool`, `chat_ask({ id, prompt }) -> text`, `chat_stop({ id })`: the Chat tab (chat.rs; event `chat://text` `{ id, text }`)
+//! - `chat_ready() -> bool`, `chat_ask({ id, prompt, design }) -> text`, `chat_stop({ id })`: the chat and Jarvis (chat.rs; events `chat://text` `{ id, text }`, `chat://tool` `{ id, tool }`)
 //! - `pick_firmware() -> path | null`, `firmware_start({ path, wiring }) -> run`, `firmware_sync({ run, input }) -> report`, `firmware_stop({ run })`: the Firmware tab (firmware.rs)
+//! - `project_new({ name, near, choose }) -> { circuit, text } | null`: a new project folder, and `project_list() -> { folder, circuits }` (project.rs)
+//! - `sketch_project`, `sketch_read`, `sketch_write`, `sketch_undo`, `sketch_build`, `sketch_stop`: the firmware source beside the circuit, for agents (sketch.rs)
+//! - `improve_status`, `improve_start`, `improve_stop`, `improve_discard`, `improve_diff`, `improve_install`, `improve_undo`, `improve_alive`: improvements of the program itself (improve.rs)
 //! - `open_website() -> url`: Help > BetterSPICE website, https://bspicesim.com in the default browser (browser.rs)
 
 /// `eprintln!` plus a line in `%APPDATA%/BetterSPICE/betterspice.log`: the release app has no console (windows
@@ -37,7 +40,11 @@ mod agent_api;
 mod bugreport; // 1.0.0: Help > Report a problem > Send
 mod browser; // 0.8.2: the app in a web browser (betterspice --browser, View > Open in browser)
 mod chat; // the Chat tab: Claude through the user's own Claude Code
+mod speech; // Jarvis's voice: text to sound on this computer
 mod firmware; // the Firmware tab: compiled firmware on an emulated chip
+mod sketch; // firmware source: read, change and build the sketches beside the circuit
+mod project; // new projects for Jarvis: a folder with the circuit and its firmware
+mod improve; // Jarvis improves the program: a sandboxed Claude Code in a copy of the source
 mod commands;
 mod desktop;
 mod hotkeys; // 0.7.1: keys another program holds as a global hotkey (Keyboard shortcuts marks them)
@@ -156,6 +163,8 @@ pub fn run() {
         .manage(update::UpdateState::default())
         .manage(chat::ChatState::default())
         .manage(firmware::FirmwareState::default())
+        .manage(sketch::SketchState::default())
+        .manage(improve::ImproveState::default())
         .register_asynchronous_uri_scheme_protocol("bslive", |_ctx, request, responder| live_native::handle(request, responder))
         .setup(move |app| {
             // Everything here runs on the main thread before the event loop starts, i.e. before the window can paint.
@@ -266,7 +275,11 @@ pub fn run() {
             browser::open_issue_page,
             bugreport::send_report,
             chat::chat_ready, chat::chat_ask, chat::chat_stop,
+            speech::speech_status, speech::speech_install, speech::speech_cancel, speech::speech_say, speech::speech_input_ok,
             firmware::pick_firmware, firmware::firmware_start, firmware::firmware_sync, firmware::firmware_stop,
+            project::project_new, project::project_list,
+            improve::improve_status, improve::improve_start, improve::improve_stop, improve::improve_discard, improve::improve_diff, improve::improve_install, improve::improve_undo, improve::improve_alive,
+            sketch::sketch_project, sketch::sketch_read, sketch::sketch_write, sketch::sketch_undo, sketch::sketch_build, sketch::sketch_stop,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

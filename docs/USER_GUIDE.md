@@ -9,6 +9,49 @@ https://bspicesim.com/try.html), the full manual online (https://bspicesim.com/m
 
 ## 1. The window
 
+The desktop app and its browser mode start in the **Jarvis** layout. **View > Layout** switches between Jarvis and **Classic**, the
+layout the rest of this guide describes. The choice is remembered. The web app has Classic only.
+
+### The Jarvis layout
+
+You say what you want to build, and the schematic grows in the middle of the window while Jarvis (Claude) draws it, simulates it and
+corrects it.
+
+- **Ask for a circuit** in the bar at the bottom: "I want to make a circuit of a blinking LED". Then go on from there: "make it blink
+  twice as fast", "use a 5 V supply".
+- **Speak**: click the microphone, talk, and stop. The words are sent when you stop talking. Esc throws them away. Your system turns
+  speech into text and asks for permission the first time.
+- **Jarvis answers aloud.** He says the gist in a few short sentences, and the details are on the screen. The first time, click **Download** under the bar to get his voice (about 340 MB, once). The speaker button at
+  the top right mutes him, and the app remembers it. He stops talking when you send a message, click the microphone or press Stop. The
+  speech is made on your computer. To use another voice, put a Piper voice as [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)
+  packs them (`vits-piper-*`) into the folder `voice/own` of the settings folder: the `.onnx` file, `tokens.txt` and `espeak-ng-data`.
+- **Start a project from an idea**: "I want to make a vibrating alarm wristband". Jarvis thinks it through with you first: his view, a few questions with
+  what he recommends, and answers you can click. Then he looks up datasheets and services on the web, makes a project folder, draws the circuit and
+  writes the firmware. The first time you choose the folder for your projects. "Open my wristband" finds a project again.
+- **Iterate on the firmware**: "use Wi-Fi only four times a day". Jarvis reads the source, changes it, builds it, runs it in the live circuit,
+  presses its buttons and looks at its display. The source is an Arduino sketch in the folder `firmware` beside the saved circuit
+  (`firmware/<name>/<name>.ino`), the results are in `firmware/build`. This needs [arduino-cli](https://arduino.github.io/arduino-cli) or the Arduino IDE with the core of
+  your board. The emulated chip has no Wi-Fi and no sleep modes, so those parts are compiled but only a real board can show them. Jarvis does not flash boards.
+- **Parts that are missing**: Jarvis reads the maker's datasheet and makes the part, for the circuit and for your parts library. He says what its model does not simulate.
+- **Let Jarvis improve the app**: "learn to run firmware on the ESP32-C3", "give yourself a window for the battery". A Claude Code programs it in the workshop, a separate copy of
+  the app's source, and builds and tests it there while you go on working. This can take from minutes to hours, depending on the task, and counts toward your Claude usage. The **Workshop** window ("open the workshop")
+  shows the steps. The work pauses while the computer sleeps. When it is ready, **Show changes** shows the code, and **Install and restart** builds the app with it, asks about unsaved work and restarts. Nothing is installed without this click, and it is
+  code that then runs with the rights of the app, so look at it first. If the new app does not start, the earlier one comes back by itself. **Undo and restart** takes the last improvement out again.
+  It needs an app that was built from source with git (an installed copy has no source), on macOS or Linux, with Node, Rust and git. The work is on a branch `jarvis/<name>` that Install merges into the branch you are on. Nothing is pushed.
+- **Ask about parts or change them**: select them on the schematic. Their names appear above the bar, and the next question or change is about them.
+- **Windows on demand**: "open the oscilloscope", "show the logic analyzer and the inspector", "close everything". Also: Bode plot,
+  spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules, workshop and user guide. Drag a window by
+  its title, resize it at its lower right corner. Short commands like these, and "run", "pause", "undo", "save" and "fit", work at once and send nothing to Claude.
+- **Undo these changes** under an answer takes back everything that answer changed, in the circuit and in the firmware files, as long as nothing was changed after it. A new project stays. **Stop** ends an answer.
+- **Tools** at the top right shows the menus and the toolbar for drawing by hand. All keys work as in Classic.
+
+Jarvis changes the open circuit right away. He saves a project he started himself, and other circuits only when you ask. He can open circuits, look things up on the web, and change
+source files (`.ino`, `.h`, `.hpp`, `.c`, `.cpp`) in the `firmware` folder beside the open circuit. He cannot run commands or change other files himself. The programmer in the workshop can, in the sandbox of Claude Code: it writes only in the workshop, of your home folder it reads only the workshop, the compilers and the app's git data, and
+its commands reach only the package servers of Rust and npm. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
+Claude usage. Answers can be wrong, so check them against the datasheet.
+
+### The Classic layout
+
 | Area | What it is |
 |---|---|
 | Menu bar | The BetterSPICE wordmark, then File, Edit, View, Place, Simulate, Analysis, Tools, Examples, Help. On the right: **Follow AI**, the file name and saved state, and the view switch **Schematic / Analysis / Split** (Ctrl+1 / Ctrl+2 / Ctrl+3) |
@@ -1313,7 +1356,9 @@ smaller chips. The README there lists the wires of each chip.
 
 ## 11. Working with an AI agent
 
-**Ask about your circuit: the Chat tab** (Alt+9, desktop app). Select parts, wires or labels on the schematic and ask why
+**Design by talking: the Jarvis layout** is described in section 1.
+
+**Ask about your circuit: the Chat tab** of the Classic layout (Alt+9, desktop app). Select parts, wires or labels on the schematic and ask why
 they are connected the way they are, or click one of the ready-made questions. With nothing selected the question is about the whole
 circuit. Claude gets the parts with their pins, nets, values and live readings, and answers in the tab. It only
 explains: it can't change the circuit. The chat runs through [Claude Code](https://claude.com/claude-code) on your

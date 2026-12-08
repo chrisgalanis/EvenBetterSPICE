@@ -7,6 +7,7 @@ The Firmware tab of the bottom dock (`../scope/Dock.tsx`), in the desktop app on
 | File | What it does |
 |---|---|
 | `Firmware.tsx` | The `Firmware` component: file, Start, Stop, Reset, clock, sound, what is wrong, displays, serial monitor. |
+| `agent.ts` | The firmware tools of Jarvis and other agents: source files and builds (`src-tauri/src/sketch.rs`), and a watched run with button presses. |
 | `audio.ts` | `Audio`: this computer's microphone and speaker. The worklet is `ui/public/mic-worklet.js`. |
 | `firmware.css` | Its styles. |
 | `picture.ts` | Paints what a display shows on a canvas: pixels or the characters of an LCD. |

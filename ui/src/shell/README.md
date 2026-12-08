@@ -72,4 +72,5 @@ The window around the editor. `App.tsx` assembles it: menu bar (`MenuBar.tsx`), 
 
 | Folder | What it holds |
 |---|---|
+| `jarvis/` | The Jarvis layout: conversation, schematic, command bar with voice, and windows on demand. |
 | `samples/` | Bundled JSON data: example list, sample models, a default circuit and part wizard templates. |

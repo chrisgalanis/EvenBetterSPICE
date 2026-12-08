@@ -56,7 +56,7 @@ pub async fn model_text(json: String, part_id: String, path: Option<String>) -> 
 }
 
 /// The `bspice` that runs the model workers: the sidecar next to the app (`bspice.exe`), else the development build's name.
-fn bspice_exe() -> Result<std::path::PathBuf, String> {
+pub fn bspice_exe() -> Result<std::path::PathBuf, String> {
     let me = std::env::current_exe().map_err(|e| format!("Cannot find the app's folder: {e}"))?;
     let dir = me.parent().ok_or("Cannot find the app's folder.")?;
     let names: &[&str] = if cfg!(windows) { &["bspice.exe", "bspice-x86_64-pc-windows-msvc.exe"] } else { &["bspice"] };

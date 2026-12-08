@@ -478,6 +478,9 @@ pub fn on_main_destroyed<R: Runtime>(app: &tauri::AppHandle<R>) {
     if !st.restart.swap(false, Ordering::SeqCst) {
         return;
     }
+    if crate::improve::start_next(app) {
+        return;
+    }
     let target = appimage().unwrap_or_else(exe);
     let mut c = std::process::Command::new(&target);
     c.env("BS_RESTART_WAIT_PID", std::process::id().to_string());

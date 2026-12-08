@@ -106,11 +106,12 @@ fn norm(s: &str) -> String {
 /// Parameters that may be given without a flag, in order. An array parameter takes every remaining word.
 pub fn positionals(tool: &str) -> &'static [&'static str] {
     match tool {
-        "open_circuit" | "save_circuit" | "import_file" | "open_example" | "check_drawing" => &["path"],
+        "open_circuit" | "save_circuit" | "import_file" | "open_example" | "check_drawing" | "firmware_read" | "firmware_write" => &["path"],
         "add_part" => &["type"],
         "set_param" => &["id", "key", "value"],
         "delete" | "move" | "select" | "view_focus" => &["ids"],
-        "open_panel" => &["name"],
+        "open_panel" | "new_project" => &["name"],
+        "improve_app" => &["task"],
         "set_mode" => &["mode"],
         "show_trace" => &["probe"],
         "annotate" => &["text"],

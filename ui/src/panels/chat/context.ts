@@ -95,10 +95,43 @@ export function circuitText({ doc, topo, selection, reading, sheets = [], diags 
   return out.join('\n');
 }
 
-export interface ChatMessage { role: 'user' | 'claude'; text: string; about?: string[]; error?: string; stopped?: boolean }
+export interface ChatMessage { role: 'user' | 'claude'; text: string; about?: string[]; error?: string; stopped?: boolean; undone?: boolean;
+  /** answers the user can click */
+  choices?: string[];
+  /** what Jarvis did and said on the way, in order */
+  steps?: string[];
+  /** the answer that changed firmware files, by its id in src-tauri/src/sketch.rs */
+  files?: string;
+  /** the undo steps it made: `n` of them, the last at `depth` of the circuit in tab `tab` */
+  made?: { tab: number; depth: number; n: number } }
 
-/** The whole prompt: the circuit as it is now, the conversation so far (its last 20 messages), the question. */
+/** The whole prompt: the circuit as it is now, the conversation so far (its last 30 messages), the question. */
 export function promptText(circuit: string, before: ChatMessage[], question: string): string {
-  const said = before.filter(m => m.text).slice(-20).map(m => (m.role === 'user' ? `User${m.about?.length ? ` (with ${m.about.join(', ')} selected)` : ''}: ` : 'You: ') + m.text);
+  const said = before.filter(m => m.text).slice(-30).map(m => (m.role === 'user' ? `User${m.about?.length ? ` (with ${m.about.join(', ')} selected)` : ''}: ` : 'You: ') + m.text + (m.undone ? '\n(The user undid these changes.)' : ''));
   return [`<circuit>\n${circuit}\n</circuit>`, said.length ? `<conversation>\n${said.join('\n\n')}\n</conversation>` : '', question].filter(Boolean).join('\n\n');
+}
+
+/** An answer of Jarvis ends with what he says aloud, in <say>: that is heard, the rest is read. While it is being written the tag may be half there. */
+export function splitSay(text: string): { text: string; say: string; choices: string[] } {
+  // answers the user can click, one to a line
+  const c = /<choices>([\s\S]*?)<\/choices>/.exec(text);
+  const choices = (c?.[1] ?? '').split('\n').map(l => l.replace(/^\s*[-*]\s+/, '').trim()).filter(Boolean).slice(0, 4);
+  text = text.replace(/<choices>[\s\S]*?(?:<\/choices>|$)/g, '').replace(/<c(?:h(?:o(?:i(?:c(?:e(?:s)?)?)?)?)?)?$/, '');
+  const m = /<say>([\s\S]*?)(?:<\/say>|$)/.exec(text);
+  return { text: text.replace(/<say>[\s\S]*?(?:<\/say>|$)/g, '').replace(/<(?:s(?:a(?:y)?)?)?$/, '').trimEnd(), say: m ? m[1].trim() : '', choices };
+}
+
+const STEPS: [string, RegExp][] = [
+  ['Improving the app', /^improve_/], ['Making a new part', /^create_/],
+  ['Looking it up on the web', /^Web(Search|Fetch)$/], ['Starting the project', /^new_project$/], ['Looking for the project', /^list_projects$/], ['Saving', /^save_circuit$/],
+  ['Reading the firmware', /^firmware_(project|read)$/], ['Changing the firmware', /^firmware_write$/], ['Building the firmware', /^firmware_build$/], ['Running the firmware', /^firmware_run$/],
+  ['Reading the circuit', /^(get_circuit|get_diags|screenshot|check_drawing)$/], ['Looking up parts', /^(list_parts|parts_|model_info|symbols_list|list_examples)/],
+  ['Editing the circuit', /^(apply|add_|place_part|move|open_circuit|open_example)/], ['Changing parts', /^(set_param|delete)$/], ['Simulating', /^(simulate|run_analysis|tolerance|temp_sweep|run_live)$/],
+  ['Measuring', /^(measure|get_)/], ['Arranging the view', /./],
+];
+/** The steps with one more tool call, named for a person. The same step in a row is one. */
+export function addStep(steps: string[], tool: string, said = ''): string[] {
+  if (said.trim()) steps = [...steps, said.trim()];
+  const s = STEPS.find(([, re]) => re.test(tool))![0];
+  return steps[steps.length - 1] === s ? steps : [...steps, s];
 }

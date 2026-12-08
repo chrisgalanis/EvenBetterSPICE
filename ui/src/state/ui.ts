@@ -22,6 +22,11 @@ export interface AgentPresence {
 }
 
 export const viewMode = signal<ViewMode>('schematic');
+/** View > Layout: Jarvis (the chat, the schematic and windows on demand, shell/jarvis) or Classic (menus, library, inspector, dock). */
+export const layout = signal<'jarvis' | 'classic'>('jarvis');
+/** The Jarvis layout needs the desktop app (its chat runs there): App.tsx sets this at the start, automated runs keep Classic. */
+export const jarvisHere = signal(false);
+export const jarvis = computed(() => jarvisHere.value && layout.value === 'jarvis');
 /** A signal remembered per viewer under `key` (localStorage `bs.prefs`); automated runs start from the defaults. */
 export function rememberPref<T>(key: string, s: { value: T; peek(): T }, ok: (v: unknown) => boolean) {
   if (automated) return;
@@ -38,7 +43,7 @@ export const sidePanel = signal<SidePanel>('inspector');
 // Theme and voltage colours are remembered per viewer (localStorage `bs.view`); automated runs (puppeteer, ?e2e) start
 // from the defaults every time so one test's choice cannot leak into the next.
 const VIEW_KEY = 'bs.view';
-const automated = typeof navigator !== 'undefined' && (navigator.webdriver || (typeof location !== 'undefined' && /[?&]e2e\b/.test(location.search)));
+export const automated = typeof navigator !== 'undefined' && (navigator.webdriver || (typeof location !== 'undefined' && /[?&]e2e\b/.test(location.search)));
 function savedView(): { theme?: string; themeId?: string; vcolor?: string; look?: string; lookPicked?: boolean } {
   if (automated) return {};
   try { return JSON.parse(localStorage.getItem(VIEW_KEY) || '{}') || {}; } catch { return {}; }
@@ -60,8 +65,8 @@ export const THEMES: { id: ThemeId; label: string; base: 'dark' | 'light'; note:
 ];
 const isThemeId = (t: unknown): t is ThemeId => THEMES.some(x => x.id === t);
 export const themeId = signal<ThemeId>(isThemeId(view0.themeId) ? view0.themeId : view0.theme === 'light' ? 'light' : 'dark');
-/** the base ground of the theme in use: 'dark' or 'light' */
-export const theme = computed<'dark' | 'light'>(() => THEMES.find(x => x.id === themeId.value)?.base ?? 'dark');
+/** the base ground of the theme in use: 'dark' or 'light'. The Jarvis layout brings its own colours, on the dark base. */
+export const theme = computed<'dark' | 'light'>(() => (jarvis.value ? 'dark' : THEMES.find(x => x.id === themeId.value)?.base ?? 'dark'));
 /** pick a theme (View > Theme, the command palette, the browser viewer's button) */
 export function pickTheme(t: ThemeId) { themeId.value = t; }
 /** Ctrl+Shift+L: the next theme in the menu's order, Dark > Graphite > Slate > Gray > Light > Dark */
@@ -74,9 +79,10 @@ const lookPicked = signal<boolean>(view0.lookPicked === true);
 export const liveLook = signal<'classic' | 'new'>(lookPicked.peek() && (view0.look === 'new' || view0.look === 'classic') ? view0.look : automated ? 'classic' : 'new');
 /** the user's choice in View > Live look (remembered as picked) */
 export function pickLiveLook(l: 'classic' | 'new') { lookPicked.value = true; liveLook.value = l; }
+rememberPref('layout', layout, v => v === 'jarvis' || v === 'classic');
 rememberPref('viewMode', viewMode, v => v === 'schematic' || v === 'analysis' || v === 'split');
 if (!automated) effect(() => {
-  const v = JSON.stringify({ theme: theme.value, themeId: themeId.value, vcolor: voltageColours.value, look: liveLook.value, ...(lookPicked.value ? { lookPicked: true } : {}) });
+  const v = JSON.stringify({ theme: THEMES.find(x => x.id === themeId.value)?.base ?? 'dark', themeId: themeId.value, vcolor: voltageColours.value, look: liveLook.value, ...(lookPicked.value ? { lookPicked: true } : {}) });
   try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked: the choice lasts for this session */ }
 });
 /** Panes the user hid (View > Hide library / inspector / dock), remembered per viewer like the theme. */
@@ -88,14 +94,17 @@ function savedPanes(): Pane[] {
 }
 export const hiddenPanes = signal<Pane[]>(savedPanes());
 if (!automated) effect(() => { const v = JSON.stringify(hiddenPanes.value); try { localStorage.setItem(PANES_KEY, v); } catch { /* session only */ } });
+/** The Jarvis layout has windows instead of panes: it takes the calls for them here. */
+export const paneHook: { show?: (p: Pane) => void; toggle?: (p: Pane) => void } = {};
 export function togglePane(p: Pane) {
+  if (jarvis.peek() && paneHook.toggle) { paneHook.toggle(p); return; }
   const h = hiddenPanes.peek();
   hiddenPanes.value = h.includes(p) ? h.filter(x => x !== p) : [...h, p];
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); // canvases and the toolbar re-measure
 }
 /** Bring a hidden pane back: a command that needs it (a dock tab key, / search, My parts) shows it instead of acting
  *  on something the user cannot see. */
-export function showPane(p: Pane) { if (hiddenPanes.peek().includes(p)) togglePane(p); }
+export function showPane(p: Pane) { if (jarvis.peek() && paneHook.show) paneHook.show(p); else if (hiddenPanes.peek().includes(p)) togglePane(p); }
 export const activeTool = signal<string>('select');
 export const docTitle = signal('rectifier_ldo.bsc');
 export const docSaved = signal(true);

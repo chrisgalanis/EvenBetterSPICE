@@ -10,7 +10,11 @@
 | `agent_api.rs` | The agent control API on 127.0.0.1:47800: forwards requests to the window as events and takes the answers back (`agent_reply`, `agent_emit`, `agent_info`). |
 | `browser.rs` | Browser mode (`--browser`): a loopback HTTP server that hands the page's calls to a hidden host webview. |
 | `bugreport.rs` | `send_report`: posts the Report a problem dialog's text through `bs_update::bugreport`. |
-| `chat.rs` | The Chat tab: asks Claude through the user's own Claude Code (`claude -p`, no tools) and passes the answer on as it is written. |
+| `improve.rs` | Improvements of the program itself for Jarvis: a sandboxed Claude Code in a git worktree of the source, then commit, merge, build, restart and the way back. |
+| `project.rs` | New projects for Jarvis: a folder with a saved circuit in the user's projects folder. |
+| `sketch.rs` | The firmware source beside the circuit: read, change, build with arduino-cli and undo. |
+| `speech.rs` | Jarvis's voice: downloads sherpa-onnx and a voice once, checked against pinned SHA-256, and turns text into sound on this computer. |
+| `chat.rs` | The Chat tab and the Jarvis layout: ask Claude through the user's own Claude Code (`claude -p`) and pass the answer on as it is written. The Chat tab gives it no tools, Jarvis the circuit tools of `bspice mcp` on the allowlist `DESIGN_TOOLS`. |
 | `commands.rs` | Core commands: open, save and read files, `simulate` with progress and cancel, `set_threads`, `validate`, examples, manual, user parts folder, `verify_circuit`. |
 | `desktop.rs` | Recent files, files opened from Explorer or the command line, window state, unsaved-changes prompt, autosave recovery, log folder, About info. |
 | `firmware.rs` | The Firmware tab: runs compiled firmware on an emulated chip (`crates/bs-firmware`) in real time and trades pins, serial text and sound with the page. |

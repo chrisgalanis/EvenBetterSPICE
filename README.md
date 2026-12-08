@@ -380,6 +380,10 @@ Most imported boards draw straight away. Fewer solve a DC operating point on the
 
 **File > Share link** puts the circuit into a web address on [bspicesim.com/view/](https://bspicesim.com/view/) and copies it. Whoever opens it sees the circuit running in a browser viewer with the scope, sliders and inspector, and can draw wires, delete, undo and redo (W, Del, Ctrl+Z, Ctrl+Y), on a phone or tablet too. Nothing is uploaded: the circuit is inside the link. The website's [browser demo](https://bspicesim.com/try.html) runs the same viewer with twelve circuits, and [app.bspicesim.com](https://app.bspicesim.com) runs the whole app. **Export interactive HTML** saves the viewer, the engine and the circuit in one file of about 3.7 MB that opens by double-click.
 
+## Jarvis: design by talking
+
+The desktop app opens with a conversation and an empty sheet. Say or type "I want to make a circuit of a blinking LED": Claude draws it in front of you, simulates it and corrects it. Tell it an idea for a device, and it asks what matters, looks up the parts, starts a project, writes the firmware, builds it with `arduino-cli` and runs it in the circuit. Select parts to ask about them or change them. The oscilloscope, the logic analyzer, the firmware and every other panel open as windows when you ask. When the app itself lacks something, Jarvis has it programmed in a sandboxed copy of the source, and you look at the changes and install them with a click. It uses the Claude Code on your computer. **View > Layout > Classic** has the library, inspector and dock.
+
 ## An AI agent on the same schematic
 
 <img src="docs/manual/img/ai-presence.jpg" width="100%" alt="An agent at work: the top bar says what it is doing, its cursor marks the part, and Activity logs each edit">

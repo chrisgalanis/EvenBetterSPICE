@@ -1,0 +1,97 @@
+/* The Jarvis layout (shell/jarvis): cyan light on near-black, thin frames with bright corners. Colours come from tokens.css. */
+.app.jarvis { display: block; position: relative; }
+.app.jarvis .toasts { bottom: 116px; left: 24px; }
+.jv { --mono: 'JetBrains Mono', monospace; --glow: color-mix(in srgb, var(--accent) 30%, transparent); height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 10px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 65%), linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px) 0 0 / 30px 30px, var(--ground); }
+.jv-hud { position: relative; border: 1px solid var(--rule); background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.jv-hud::before, .jv-hud::after { content: ''; position: absolute; width: 12px; height: 12px; pointer-events: none; z-index: 30; }
+.jv-hud::before { left: -1px; top: -1px; border-left: 2px solid var(--accent); border-top: 2px solid var(--accent); }
+.jv-hud::after { right: -1px; bottom: -1px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); }
+
+.jv-head { flex: none; display: flex; align-items: center; gap: 12px; height: 56px; margin: 0 -12px; padding: 0 16px; border-bottom: 1px solid var(--rule); font-family: var(--mono); min-width: 0; }
+.jv-name { display: grid; line-height: 1.25; white-space: nowrap; }
+.jv-name b { font-size: 14px; letter-spacing: .22em; color: var(--accent); text-shadow: 0 0 12px var(--glow); }
+.jv-name span { font-size: 10px; color: var(--muted); }
+.jv-head dl { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 30px; margin: 0; }
+.jv-head dl > div { min-width: 0; } .jv-head dl > .jv-st { flex: 0 1 auto; min-width: 84px; }
+.jv-head dt { font-size: 10px; color: var(--muted); }
+.jv-head dd { margin: 0; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; font-variant-numeric: tabular-nums; }
+.jv-acts { display: flex; gap: 6px; flex: none; }
+.jv-btn { height: 30px; min-width: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--rule); border-radius: var(--radius-surface); background: color-mix(in srgb, var(--accent) 5%, transparent); color: var(--text); font: 500 12px var(--mono, monospace); white-space: nowrap; }
+.jv-btn:hover:not(:disabled), .jv-btn.on { border-color: var(--accent); color: var(--accent); }
+.jv-btn.pri:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.jv-btn.bad { border-color: var(--danger); color: var(--danger); } .jv-btn.warn { border-color: var(--warn); color: var(--warn); }
+
+.jv-core { width: 36px; height: 36px; flex: none; fill: none; stroke: var(--accent); overflow: visible; }
+.jv-core.big { width: min(300px, 46vh); height: min(300px, 46vh); stroke-width: .5; filter: drop-shadow(0 0 14px var(--glow)); }
+.jv-core .dash { stroke-width: 2; stroke-dasharray: 2 2; opacity: .5; } .jv-core .thin { opacity: .7; } .jv-core .ring { stroke-width: 2; opacity: .6; }
+.jv-core .spoke { opacity: .25; } .jv-core .tick { stroke-width: 4; } .jv-core .eye { fill: color-mix(in srgb, var(--accent) 25%, transparent); stroke-width: 2; }
+.jv-core.big .dash, .jv-core.big .ring { stroke-width: .7; } .jv-core.big .eye { stroke-width: .6; } .jv-core.big .tick { stroke-width: 2; }
+.jv-core.works .turn { animation: jv-turn 3s linear infinite; } .jv-core.works .dash { animation: jv-turn 14s linear infinite reverse; }
+.jv-core.hears .eye { fill: var(--accent); animation: jv-beat 1s ease-in-out infinite alternate; }
+@keyframes jv-turn { to { transform: rotate(360deg); } }
+@keyframes jv-beat { to { opacity: .45; } }
+
+.jv-tools { flex: none; margin: -10px -12px 0; position: relative; z-index: 38; }
+.jv-tools .menu { height: 34px; } .jv-tools .tool { height: 50px; background: var(--ground); }
+.jv-tools .menu .mark, .jv-tools .menu .docname { display: none; }
+
+.jv-main { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.jv-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.jv-stage { flex: 1; min-height: 0; background: var(--sch-bg); }
+.jv-stage .center-sch { position: absolute; inset: 0; }
+.jv-stage .doctabs { background: transparent; }
+.jv-stage .empty-hint, .jv-stage .presence { display: none; }
+.jv-wins { position: absolute; inset: 31px 0 0; pointer-events: none; }
+.jv-wins > * { pointer-events: auto; }
+.jv-empty { position: absolute; inset: 31px 0 0; display: grid; place-content: center; justify-items: center; gap: 18px; pointer-events: none; font: 500 15px var(--mono); color: var(--text); }
+
+.jv-talk { flex: none; width: clamp(260px, 26vw, 400px); display: flex; flex-direction: column; min-height: 0; }
+.jv-talk > header, .jv-win > header { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--rule); font-family: var(--mono); }
+.jv-talk > header { justify-content: space-between; padding-right: 12px; }
+.jv-talk > header b, .jv-win > header b { font-size: 12px; font-weight: 500; color: var(--accent); white-space: nowrap; }
+.jv-talk .chat-q { max-width: 92%; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+.jv-bar { flex: none; width: min(860px, 100%); margin: 0 auto; display: grid; gap: 8px; }
+.jv-bar p { margin: 0; font-size: 12px; text-align: center; }
+.jv-fine { color: var(--muted); line-height: 1.5; }
+.jv-line { display: flex; align-items: center; gap: 8px; padding: 7px 8px; background: var(--surface); }
+.jv-line:focus-within { border-color: var(--accent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 16%, transparent); }
+.jv-line textarea { flex: 1; min-width: 0; height: 30px; max-height: 130px; padding: 5px 4px; border: 0; outline: 0; background: none; resize: none; field-sizing: content; font: 400 14px/20px var(--mono); }
+.jv-line textarea::placeholder { color: var(--faint); opacity: 1; }
+.jv-mic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 50%; background: none; color: var(--accent); padding: 0; }
+.jv-mic:hover:not(:disabled) { border-color: var(--accent); } .jv-mic.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 18px var(--glow); }
+.jv-wave { display: flex; align-items: center; gap: 2px; height: 20px; } .jv-wave i { width: 3px; height: 100%; background: var(--accent); animation: jv-wave .7s ease-in-out infinite alternate; transform: scaleY(.2); }
+@keyframes jv-wave { to { transform: scaleY(1); } }
+.jv-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.jv-chips > button, .jv-target { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font-size: 12px; }
+.jv-chips > button.offer { border-color: var(--accent); color: var(--text); }
+.jv-chips > button:hover { border-color: var(--accent); color: var(--text); }
+.jv-target { border-color: var(--sel); color: var(--sel); max-width: 100%; } .jv-target b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jv-target button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; }
+
+.jv-win { position: absolute; display: flex; flex-direction: column; background: color-mix(in srgb, var(--ground) 94%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 12%, transparent); animation: jv-in .18s ease-out; }
+@keyframes jv-in { from { opacity: 0; transform: scale(.97); } }
+.jv-win > header { cursor: move; user-select: none; touch-action: none; min-width: 0; }
+.jv-win > header .r { display: flex; align-items: center; gap: 2px; margin-left: auto; min-width: 0; overflow: hidden; }
+.jv-win > header .tb { width: 28px; height: 28px; } .jv-win > header .wide-tb { width: auto; padding: 0 6px; display: inline-flex; align-items: center; gap: 4px; font: 500 12px var(--font-sans); white-space: nowrap; }
+.jv-x { flex: none; margin-left: auto; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); } .r + .jv-x { margin-left: 4px; }
+.jv-x:hover { color: var(--accent); }
+.jv-in { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+.jv-in > * { grid-area: 1 / 1; min-width: 0; min-height: 0; border: 0; }
+.jv-in > .scope { grid-template-rows: minmax(0, 1fr); } .jv-in .rsz { display: none; }
+.jv-in > .side > .panel.insp-panel, .jv-in > .side > .meas-panel { flex: 1 1 0; height: auto; max-height: none; border: 0; }
+.jv-size { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; z-index: 31; }
+.jv-away { margin: 16px; color: var(--muted); }
+
+.jv-shop { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; } .jv-shop p { margin: 0; overflow-wrap: anywhere; }
+.jv-shop > p:first-child { color: var(--muted); } .jv-shop > p b { color: var(--accent); }
+.jv-log, .jv-shop pre { flex: 1; min-height: 0; margin: 0; overflow: auto; } .jv-log { display: flex; flex-direction: column; } .jv-log .chat-steps { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.jv-shop pre { font: 400 11px/1.5 var(--mono); } .jv-shop pre .add { color: var(--ok); } .jv-shop pre .del { color: var(--danger); }
+.jv-shop footer { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chat-steps ul { margin: 0; padding: 0; list-style: none; } .chat-steps summary { cursor: pointer; }
+.chat-steps { margin: 0 0 8px; font: 400 12px/1.6 'JetBrains Mono', monospace; color: var(--muted); }
+.chat-steps li::before { content: '> '; color: var(--accent-text); }
+@media (max-width: 1150px) { .jv-head dl { gap: 18px; } .jv-name span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .jv-win, .jv-core *, .jv-wave i { animation: none !important; } .jv-wave i { transform: scaleY(.6); } }

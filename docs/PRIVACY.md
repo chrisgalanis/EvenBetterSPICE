@@ -27,6 +27,15 @@ The only thing the desktop app sends by itself is the **update check**.
   selected parts, nets, live readings and diagnostics) to Claude, only when you press Ask or a ready-made question. It goes through the
   Claude Code installed on your computer, under your own Claude account and Anthropic's terms. BetterSPICE holds no
   key and does not save the chat.
+- **The Jarvis layout** sends the same things when you send a message or click a ready-made one. While it answers, Claude can also read the open circuit, its
+  simulation results and pictures of the schematic, and change the circuit. It can read the source and text files in the `firmware` folder beside the circuit, so a password written in
+  there goes to Claude too. It can open circuits from your projects folder, search the web and open web pages: the search words and addresses go to those services. Short commands such as "open the oscilloscope" stay on your computer.
+- **Improving the app** (Jarvis's workshop) sends the task and the parts of the app's source that the programmer reads to Claude, under the same account. It can also search the web. It works in a copy
+  in the settings folder (`workshop`) and cannot read your other files in the home folder, but for the compilers and the app's git data. Its commands reach only `crates.io` and `registry.npmjs.org`, for packages. **Install and restart** gets packages from the same places.
+- **Voice input** in the Jarvis layout uses the microphone from your click until you stop talking. The speech recognition of your system
+  turns it into text, and its maker may do that on its servers (on a Mac, Apple). BetterSPICE does not save the sound.
+- **Jarvis's voice** is downloaded from the sherpa-onnx project's GitHub releases, only when you press Download. After that the speech is
+  made on your computer and nothing is sent.
 - **The Firmware tab** uses your computer's microphone only while firmware runs on a circuit with a microphone and *this computer's
   microphone* is chosen. The sound goes to the emulated chip on your computer, is not saved and never leaves it.
 - **Help > Suggest a feature > Send** sends a suggestion you wrote, with up to 3 pictures you chose, only when you press Send (see Suggest a feature).

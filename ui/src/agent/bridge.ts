@@ -361,12 +361,19 @@ function openRule(p: Json, author: string) {
   return (d: any, path: string | null) => (tab ? C.openTab(d, path, author) !== null : C.openDoc(d, path, author));
 }
 let annId = 0;
-const PANELS_SIDE = ['inspector', 'library', 'diagnostics', 'activity', 'console', 'logic'];
+const PANELS_SIDE = ['inspector', 'measurements', 'library', 'diagnostics', 'activity', 'console', 'logic', 'modules', 'firmware', 'analysis'];
 const PANELS_SCOPE = ['scope', 'bode', 'fft'];
 /** Panels by the shell command that shows them (dock tab, leaving the Analysis view): setting a tab signal alone showed
  *  nothing while the dock was on another tab or hidden. */
-const PANEL_CMD: Record<string, string> = { console: 'view.console', diagnostics: 'view.diagnostics', activity: 'view.activity', logic: 'view.logic', scope: 'view.scope', bode: 'view.bode', fft: 'view.fft' };
+const PANEL_CMD: Record<string, string> = { console: 'view.console', diagnostics: 'view.diagnostics', activity: 'view.activity', logic: 'view.logic', scope: 'view.scope', bode: 'view.bode', fft: 'view.fft', modules: 'view.modules', firmware: 'view.firmware' };
 const DIALOGS = ['examples', 'palette', 'wizard', 'simsetup', 'about', 'shortcuts'];
+
+/** The firmware tools (panels/firmware/agent.ts) need the desktop app: files, the compiler and the emulated chip are there. */
+async function firmware(f: (F: typeof import('../panels/firmware/agent')) => Promise<Json>): Promise<Json> {
+  if (!D.isDesktop()) throw new RpcError(E_TOOL, 'Firmware needs the desktop app.');
+  const F = await import('../panels/firmware/agent');
+  try { return await f(F); } catch (e: any) { throw e instanceof RpcError ? e : new RpcError(E_TOOL, String(e?.message ?? e)); }
+}
 
 const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>> = {
   async open_circuit(p, author) {
@@ -401,6 +408,7 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     // the modules kept in their own files are written beside it, as File > Save does: only the top circuit was written
     // and the tab marked saved, so edits made inside such a module were lost on close
     const sheets = C.sheetFilesToSave(r);
+    if (p.path && author === 'ai:Jarvis') throw new RpcError(E_TOOL, 'Jarvis saves only the open circuit, to its own file: leave out path. For a copy, ask the user to use File > Save as.');
     const at = p.path || (cur && /^([a-zA-Z]:|[\\/])/.test(cur) ? cur : undefined);
     const path = await D.saveFile(C.serialize(r), at, `${r.name || 'circuit'}.bsc`).catch((e: any) => { throw new RpcError(E_TOOL, String(e)); });
     if (!path) return { saved: false, reason: 'The user cancelled the Save dialog.' };
@@ -489,9 +497,18 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
   },
   async open_panel(p, author) {
     const name = String(need(p.name, 'name')).toLowerCase();
+    if (U.jarvis.peek()) {
+      const W = await import('../shell/jarvis/windows');
+      if (W.isWindow(name)) {
+        if (p.close === true) { W.closeWindow(name); presence(author, `Closed ${name}`); return { closed: name }; }
+        W.openWindow(name); presence(author, `Opened ${name}`); return { opened: name };
+      }
+    }
+    if (p.close === true) return { closed: null, reason: 'Only the windows of the Jarvis layout close. In the Classic layout the panels stay where they are.' };
     const { runCommand } = await import('../shell/commands');
-    if (PANEL_CMD[name]) runCommand(PANEL_CMD[name]);
-    else if (name === 'inspector') {
+    if (name === 'analysis') U.viewMode.value = 'split';
+    else if (PANEL_CMD[name]) runCommand(PANEL_CMD[name]);
+    else if (name === 'inspector' || name === 'measurements') {
       // shown even when the user hid it (Ctrl+Shift+B): the answer says it opened
       U.showPane('side');
       if (U.viewMode.peek() === 'analysis') U.viewMode.value = 'schematic';
@@ -545,6 +562,39 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     presence(author, 'Paused the live simulation');
     return { running: false, t: S.time.peek() };
   },
+  async new_project(p, author) {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'new_project needs the desktop app.');
+    const name = String(need(p.name, 'name')).trim().slice(0, 80);
+    if (!name) throw new RpcError(E_PARAMS, 'new_project needs a name.');
+    presence(author, `Starting the project ${name}`);
+    const r = await D.tauriInvoke<{ circuit: string; text: string } | null>('project_new', { name, near: C.filePath.peek(), choose: p.choose === true }).catch((e: any) => { throw new RpcError(E_TOOL, String(e?.message ?? e)); });
+    if (!r) return { created: false, reason: 'The user closed the dialog for the projects folder. Ask where the project should go, then call it again.' };
+    if (!openRule({}, author)(r.text, r.circuit)) throw new RpcError(E_TOOL, `The project was made, but its circuit ${r.circuit} could not be opened.`);
+    return { created: true, circuit: r.circuit, next: 'Draw the circuit on this empty sheet. Firmware goes to <name>/<name>.ino with firmware_write.' };
+  },
+  async list_projects() {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'list_projects needs the desktop app.');
+    const r = await D.tauriInvoke<Json>('project_list');
+    return r.folder ? r : { ...r, note: 'No projects folder has been chosen yet: new_project asks the user for it.' };
+  },
+  async improve_app(p, author) {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'improve_app needs the desktop app.');
+    const task = String(need(p.task, 'task'));
+    await D.tauriInvoke('improve_start', { task, title: typeof p.title === 'string' ? p.title : undefined, more: p.more === true }).catch((e: any) => { throw new RpcError(E_TOOL, String(e?.message ?? e)); });
+    presence(author, 'Improving the app in the workshop');
+    if (U.jarvis.peek()) (await import('../shell/jarvis/windows')).openWindow('workshop');
+    return { started: true, next: 'It goes on in the background, often for a quarter of an hour or more. The user gets a message when it is done and installs it with a click in the workshop window. Tell them that and end your answer, do not wait for it.' };
+  },
+  async improve_status() {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'improve_status needs the desktop app.');
+    const w = await D.tauriInvoke<Json>('improve_status');
+    return { ...w, steps: w.steps.slice(-10) };
+  },
+  firmware_project: p => firmware(F => F.project(p)),
+  firmware_read: (p, author) => { presence(author, `Reading ${p.path}`); return firmware(F => F.read(p)); },
+  firmware_write: (p, author) => { presence(author, `Changing ${p.path}`); return firmware(F => F.write(p, author)); },
+  firmware_build: (p, author) => { presence(author, 'Building the firmware'); return firmware(F => F.build(p, author, (id, value) => { applyAs([{ op: 'set', id, key: 'firmware', value }], author); })); },
+  firmware_run: (p, author) => { needParts(); presence(author, 'Running the firmware'); return firmware(F => F.run(p)); },
   async simulate(p, author) {
     needParts();
     const analysis = String(p.analysis || 'op').toLowerCase();
@@ -714,6 +764,7 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
   create_symbol: (p, a) => applyAs([{ op: 'create_symbol', symbol: need(p.symbol, 'symbol'), replace: !!p.replace }], a),
   create_part(p, a) {
     if (p.bspart !== undefined) return applyAs([{ op: 'create_part', bspart: p.bspart, replace: !!p.replace }], a);
+    if (a === 'ai:Jarvis') throw new RpcError(E_TOOL, 'Jarvis makes parts with bspart only: they go into the circuit and the user\'s parts library.');
     // legacy {path, part}: the hub writes the file itself
     throw new RpcError(E_METHOD, 'create_part with {path, part} is answered by the server.');
   },

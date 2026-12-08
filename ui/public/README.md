@@ -10,6 +10,7 @@ bundled into the JavaScript.
 | `guide/` | The in-app guide (`guide.json`) and its pictures (`guide/img/`), built by `tools/manual` from the manual's sources. |
 | `fonts/` | The bundled fonts (Barlow, JetBrains Mono) as `woff2`, with their licence files. |
 | `brand/`, `favicon.svg` | The banner and the browser icon. |
+| `boot.js` | Gives the startup splash the colours of the Jarvis layout before the app has loaded. `ui/index.html` runs it. |
 | `browser-host.html` | The hidden window of browser mode (`src-tauri/src/browser.rs`): it carries the app's commands for the page open in a browser and draws nothing. |
 
 The WebAssembly engine is not here: it is built into `ui/src/engine/wasm/pkg` (see [scripts/README.md](../../scripts/README.md)).

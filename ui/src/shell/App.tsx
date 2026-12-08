@@ -9,7 +9,7 @@ import { effect } from '@preact/signals';
 import '@/styles/base.css';
 import '@/styles/shell.css';
 import '@/styles/panels.css';
-import { viewMode, dialog, theme, themeId, voltageColours, toasts, dismissToast, holdToast, openMenu, hiddenPanes, showPane, docTitle, docSaved, busyNote } from '@/state/ui';
+import { viewMode, dialog, theme, themeId, voltageColours, toasts, dismissToast, holdToast, openMenu, hiddenPanes, showPane, jarvis, jarvisHere, automated, docTitle, docSaved, busyNote } from '@/state/ui';
 import { installHotkeys } from './commands';
 import { hotkeysEnabled, uiRequest } from '@/editor';
 import { openCats } from '@/panels/library/Library';
@@ -29,6 +29,8 @@ import { installLiveKick } from '@/state/liveKick';
 import { StatusBar } from './StatusBar';
 import { Palette } from './Palette';
 import { CanvasSlot } from './CanvasSlot';
+import { Jarvis } from './jarvis/Jarvis';
+import { installWindows } from './jarvis/windows';
 import { DocTabs } from './DocTabs';
 import { HelpDialogs } from './HelpDialogs';
 import { ReportProblemDialog } from './ReportProblem';
@@ -71,11 +73,13 @@ import { PanelBoundary, setPanelErrorSink } from './ErrorBoundary';
 import { pushConsole } from '@/state/ui';
 
 registerCoreCommands();
+jarvisHere.value = isDesktop() && !automated;
+installWindows();
 installGuideKeys();
 // the live view's start-up kick for oscillators that sit balanced (as Simulate's)
 installLiveKick();
 // theme attributes change synchronously, before any canvas redraws
-effect(() => { const el = document.documentElement; el.dataset.ground = theme.value; el.dataset.theme = themeId.value; el.dataset.vcolor = voltageColours.value; });
+effect(() => { const el = document.documentElement; el.dataset.ground = theme.value; el.dataset.theme = jarvis.value ? 'jarvis' : themeId.value; el.dataset.vcolor = voltageColours.value; });
 // window / taskbar title: the open file and an unsaved-changes dot (the desktop window follows document.title)
 effect(() => { document.title = `${docTitle.value}${docSaved.value ? '' : ' •'} - BetterSPICE`; });
 installTestHooks();
@@ -153,7 +157,8 @@ export function App() {
   return (
     <div onDragOver={e => { if (acceptsFiles(e)) { e.preventDefault(); e.dataTransfer!.dropEffect = 'copy'; } }}
       onDrop={e => { if (!acceptsFiles(e)) return; e.preventDefault(); void openDroppedFiles([...(e.dataTransfer?.files ?? [])]); }}
-      class={`app m-${m === 'split' && analysisOut.value ? 'schematic' : m}` + (dockOut.value && (m !== 'split' || analysisOut.value) ? ' dock-out' : '') + hiddenPanes.value.map(p => ' hide-' + p).join('')}>
+      class={jarvis.value ? 'app jarvis' : `app m-${m === 'split' && analysisOut.value ? 'schematic' : m}` + (dockOut.value && (m !== 'split' || analysisOut.value) ? ' dock-out' : '') + hiddenPanes.value.map(p => ' hide-' + p).join('')}>
+      {jarvis.value ? <Jarvis /> : <>
       <MenuBar />
       <Toolbar />
       <PanelBoundary name="library" label="The Library" class="lib"><Library /></PanelBoundary>
@@ -161,6 +166,7 @@ export function App() {
       <Side />
       {m === 'split' && !analysisOut.value ? <div class="split-an"><Resizer v="--split-h" edge="top" min={120} max={() => window.innerHeight - 260} label="the split view" /><PanelBoundary name="analysis" label="The Analysis view"><AnalysisView /></PanelBoundary></div> : <PanelBoundary name="dock" label="The scope dock" class="scope"><Dock /></PanelBoundary>}
       <StatusBar />
+      </>}
       <Popouts />
       <GuideFloat />
       {/* Ctrl+F6 says which pane has the keys */}

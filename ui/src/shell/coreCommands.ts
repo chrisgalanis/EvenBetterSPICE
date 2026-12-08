@@ -16,7 +16,7 @@ import { registerAll, hotkeyParen, type Command } from './commands';
 import { registerCalcCommands } from '@/calc/commands';
 import {
   viewMode, dialog, openMenu, openDialog, closeDialog, scopeTab, themeId, THEMES, pickTheme, nextTheme, voltageColours, liveLook, pickLiveLook, followAI, agentPresence, takeOver,
-  activeTool, showToast, docTitle, logActivity, activity, hiddenPanes, togglePane, showPane, consoleLog,
+  activeTool, showToast, docTitle, layout, jarvis, jarvisHere, logActivity, activity, hiddenPanes, togglePane, showPane, consoleLog,
 } from '@/state/ui';
 import { applyOps, undo, redo, canUndo, canRedo, newDoc, openDoc, saveDocJson, selection, doc, sim, running, speed, editor, type Doc } from './adapters';
 import { analysisKind, runCurrentAnalysis, hasSetup } from '@/panels/analysis/state';
@@ -237,8 +237,10 @@ export function registerCoreCommands() {
     { id: 'view.chat', label: 'Chat with Claude about the selected parts', hotkey: 'Alt+9', menuPath: 'View/Chat', group: 2, enabled: isDesktop, disabledHint: 'The chat needs the desktop app.', run: () => { toDock(); dockExtra.value = 'chat'; } },
     { id: 'view.firmware', label: 'Run firmware on the microcontroller', hotkey: 'Alt+0', menuPath: 'View/Firmware', group: 2, enabled: isDesktop, disabledHint: 'Running firmware needs the desktop app.', run: () => { toDock(); dockExtra.value = 'firmware'; } },
     { id: 'view.followAI', label: 'Follow AI', hotkey: 'Ctrl+Shift+F', menuPath: 'View/Follow AI', group: 3, run: () => { followAI.value = !followAI.value; }, checked: () => followAI.value },
-    ...THEMES.map(t => ({ id: `view.theme.${t.id}`, label: `Theme: ${t.label} (${t.note})`, menuPath: `View/Theme/${t.label}`, group: 3, run: () => pickTheme(t.id), checked: () => themeId.value === t.id })),
-    { id: 'view.theme', label: 'Next theme (Dark, Graphite, Slate, Gray, Light)', hotkey: 'Ctrl+Shift+L', menuPath: 'View/Theme/Next theme', group: 3, run: nextTheme },
+    ...THEMES.map(t => ({ id: `view.theme.${t.id}`, label: `Theme: ${t.label} (${t.note})`, menuPath: `View/Theme/${t.label}`, group: 3, run: () => pickTheme(t.id), checked: () => themeId.value === t.id, enabled: () => !jarvis.value, disabledHint: 'The Jarvis layout has its own colours. Themes belong to the Classic layout.' })),
+    { id: 'view.layout.jarvis', label: 'Layout: Jarvis (talk to the circuit, windows on demand)', menuPath: 'View/Layout/Jarvis', group: 3, run: () => { layout.value = 'jarvis'; }, checked: () => jarvis.value, enabled: () => jarvisHere.value, disabledHint: 'The Jarvis layout needs the desktop app.' },
+    { id: 'view.layout.classic', label: 'Layout: Classic (library, inspector and dock)', menuPath: 'View/Layout/Classic', group: 3, run: () => { layout.value = 'classic'; }, checked: () => !jarvis.value },
+    { id: 'view.theme', label: 'Next theme (Dark, Graphite, Slate, Gray, Light)', hotkey: 'Ctrl+Shift+L', menuPath: 'View/Theme/Next theme', group: 3, run: nextTheme, enabled: () => !jarvis.value, disabledHint: 'The Jarvis layout has its own colours. Themes belong to the Classic layout.' },
     { id: 'view.openBrowser', label: 'Open in browser (the app in a tab of your web browser)', menuPath: 'View/Open in browser', group: 10, enabled: inWindow, disabledHint: 'This tab is BetterSPICE in your browser already.', run: () => { void openInBrowser(); } },
     { id: 'view.vcolor', label: 'Orange and blue voltage colours (off: green and red)', hotkey: 'Ctrl+Shift+K', menuPath: 'View/Voltage colours', group: 3, run: () => { voltageColours.value = voltageColours.value === 'standard' ? 'design' : 'standard'; }, checked: () => voltageColours.value === 'design', enabled: () => liveLook.value === 'classic', disabledHint: 'Voltage colours belong to the Classic live look (View > Live look).' },
     { id: 'view.look.classic', label: 'Live look: Classic (voltage colours scaled to the circuit, even dots)', menuPath: 'View/Live look/Classic', group: 3, run: () => pickLiveLook('classic'), checked: () => liveLook.value === 'classic' },

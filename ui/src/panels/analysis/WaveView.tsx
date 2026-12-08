@@ -9,7 +9,7 @@ import { parseEng } from '@/engine/format';
 
 import { digitsFor, tickDigits, tickLabels, type AxisLabels } from './axisLabels';
 import { readout as readVal } from '@/shell/readDigits';
-import { theme, themeId, voltageColours } from '@/state/ui';
+import { theme, themeId, voltageColours, jarvis } from '@/state/ui';
 import { effect } from '@preact/signals';
 import { fitRange } from './fit';
 import { lowerBound, interpAt, niceTicks, logTicks, columnRange, timeColumns } from './decimate';
@@ -102,7 +102,7 @@ type Range = [number, number];
 
 // Theme colours are read once per theme (not per frame): cleared when the theme or voltage colours change.
 const colourCache = new Map<string, string>();
-effect(() => { themeId.value; voltageColours.value; colourCache.clear(); });
+effect(() => { themeId.value; voltageColours.value; jarvis.value; colourCache.clear(); });
 function css(_el: Element, name: string) {
   let c = colourCache.get(name);
   if (c === undefined) { c = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888'; colourCache.set(name, c); }
@@ -134,7 +134,7 @@ export function mixColour(a: string, b: string, f: number): string {
 }
 
 export function WaveView(props: WaveViewProps) {
-  themeId.value; voltageColours.value; // redraw on theme change
+  themeId.value; voltageColours.value; jarvis.value; // redraw on theme change
   const drawing = plotDrawing.value; // View > Plot drawing
   const { x, xUnit, xLog = false, panes, live = false, cursors = false, readout = true } = props;
   /** A scrolling plot's finished columns, per trace: the lowest and highest value of each column, by its absolute index

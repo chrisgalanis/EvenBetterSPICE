@@ -2,14 +2,15 @@
 import { useEffect, useRef } from 'preact/hooks';
 import * as C from '@/state/circuit';
 import { editor } from '@/shell/adapters';
-import { subjects, type ChatMessage } from './context';
+import { jarvis } from '@/state/ui';
+import { splitSay, subjects, type ChatMessage } from './context';
 import { blocks, type Span } from './format';
-import { messages, draft, asking, ready, checkReady, ask, stop, clearChat } from './state';
+import { messages, draft, asking, ready, checkReady, ask, stop, clearChat, canTakeBack, takeBack } from './state';
 import './chat.css';
 
 const Line = ({ of }: { of: Span[] }) => <>{of.map((s, i) => s.kind === 'b' ? <b key={i}>{s.text}</b> : s.kind === 'code' ? <code key={i}>{s.text}</code> : s.text)}</>;
 
-function Answer({ text }: { text: string }) {
+export function Answer({ text }: { text: string }) {
   return <>{blocks(text).map((b, i) => {
     if (b.kind === 'p') return <p key={i}>{b.lines.map((l, k) => <>{k > 0 && <br />}<Line of={l} /></>)}</p>;
     const items = b.lines.map((l, k) => <li key={k}><Line of={l} /></li>);
@@ -23,7 +24,7 @@ function show(ids: string[]) {
   if (here.length) { C.select(here); editor.focus(here); }
 }
 
-function Message({ m, writing }: { m: ChatMessage; writing: boolean }) {
+export function Message({ m, writing }: { m: ChatMessage; writing: boolean }) {
   if (m.role === 'user') return (
     <div class="chat-q">
       {!!m.about?.length && <button class="chat-about" title="Select these parts again" onClick={() => show(m.about!)}>{m.about.join(', ')}</button>}
@@ -32,10 +33,13 @@ function Message({ m, writing }: { m: ChatMessage; writing: boolean }) {
   );
   return (
     <div class="chat-a">
-      <Answer text={m.text} />
-      {writing && !m.text && <p class="chat-note">Claude is thinking…</p>}
+      {!!m.steps?.length && <details class="chat-steps" open={writing}><summary>{m.steps.length} {m.steps.length === 1 ? 'step' : 'steps'}</summary><ul>{m.steps.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
+      <Answer text={writing && jarvis.value ? splitSay(m.text).text : m.text} />
+      {writing && !m.text && !m.steps?.length && <p class="chat-note">{jarvis.value ? 'Jarvis' : 'Claude'} is thinking…</p>}
       {m.stopped && <p class="chat-note">Stopped.</p>}
+      {m.undone && <p class="chat-note">These changes were undone.</p>}
       {m.error && <p class="chat-err" role="alert">{m.error}</p>}
+      {canTakeBack(m) && <button class="linkbtn" onClick={() => void takeBack(m)}>{m.made ? 'Undo these changes' : 'Undo the firmware changes'}</button>}
     </div>
   );
 }

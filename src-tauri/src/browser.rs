@@ -50,7 +50,7 @@ fn idle() -> Duration {
 static LIVE_CALLS: AtomicU64 = AtomicU64::new(0);
 /// The Tauri events the page listens to (`listen` in the UI; `file.changed` in watcher.rs is an agent-hub event, not one
 /// of these). `agent://request` goes to the newest tab only: one answer per request.
-const EVENTS: &[&str] = &["agent://request", "app://open-files", "app://recent", "app://save-and-close", "chat://text", "file://changed", "file://error", "update://progress"];
+const EVENTS: &[&str] = &["agent://request", "app://open-files", "app://recent", "app://save-and-close", "chat://text", "chat://tool", "file://changed", "file://error", "improve://state", "speech://progress", "update://progress"];
 const HEAD_MAX: usize = 64 * 1024;
 const BODY_MAX: usize = 1 << 30;
 

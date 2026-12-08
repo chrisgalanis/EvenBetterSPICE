@@ -56,6 +56,18 @@ export const POS: Knot[] = [[lg(1e-3), 0.92, 0.165, YELLOW[2]], [lg(1), 0.80, 0.
   [lg(70), 0.665, 0.15, 205], [lg(100), BLUE[0], BLUE[1], BLUE[2]], [lg(1000), 0.47, 0.20, 266]];
 export const NEG: Knot[] = [[lg(1e-3), 0.91, 0.085, 12], [lg(1), 0.76, 0.17, 20], [lg(48), RED[0], RED[1], RED[2]],
   [lg(70), 0.585, 0.24, 0], [lg(100), 0.55, 0.25, 322 - 360], [lg(1000), 0.44, 0.20, 315 - 360]];
+/** The Jarvis layout's paths: cyan for positive, the orange of its alerts for negative. The voltages of the knots are the same. */
+const at = (path: Knot[], lch: [number, number, number][]): Knot[] => path.map((k, i) => [k[0], ...lch[i]]);
+const HUD_POS = at(POS, [[0.95, 0.05, 200], [0.88, 0.12, 205], [0.80, 0.14, 215], [0.75, 0.15, 225], [0.70, 0.16, 238], [0.58, 0.19, 258]]);
+const HUD_NEG = at(NEG, [[0.94, 0.05, 80], [0.84, 0.14, 72], [0.74, 0.17, 58], [0.70, 0.18, 48], [0.66, 0.19, 40], [0.56, 0.20, 30]]);
+const HUD_ZERO = [62, 112, 124];
+let hud = false;
+/** Draw the dark voltage colours in the Jarvis palette (or back in the usual one). */
+export function setHudColours(on: boolean) {
+  if (on === hud) return;
+  hud = on;
+  luts[0] = luts[1] = null;
+}
 function interp(path: Knot[], k: number, x: number): number {
   if (x <= path[0][0]) return path[0][k];
   for (let i = 0; i + 1 < path.length; i++) {
@@ -66,7 +78,7 @@ function interp(path: Knot[], k: number, x: number): number {
 }
 /** exact colour at x = log10|V| (clamped to 1 mV .. 1 kV), [r, g, b] 0..255 */
 function colourAt(x: number, positive: boolean, light: boolean): number[] {
-  const path = positive ? POS : NEG;
+  const own = hud && !light, path = positive ? (own ? HUD_POS : POS) : own ? HUD_NEG : NEG;
   let L = interp(path, 1, x);
   const C = interp(path, 2, x), H = pyMod(interp(path, 3, x), 360);
   if (!light) return lch(L, C, H);
@@ -130,7 +142,7 @@ export function setLightCanvas(canvas: number[]) {
   zeroLight = [g, g, g];
 }
 /** the neutral grey at 0 V for this base (dark or light) */
-export const zeroFor = (light: boolean) => (light ? zeroLight : ZERO_DARK);
+export const zeroFor = (light: boolean) => (light ? zeroLight : hud ? HUD_ZERO : ZERO_DARK);
 /** below this |V| the wire blends from the neutral grey (0 V) to the 1 mV colour, linear in |V| */
 export const V_FLOOR = 1e-3;
 const BLEND_STEPS = 64;
