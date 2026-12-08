@@ -90,9 +90,9 @@ test('the app keeps the hardened runtime and may load the bundled libraries', ()
     // ad hoc: no Team ID, so library validation must be off for ngspice to load
     assert.match(xml, /<key>com\.apple\.security\.cs\.disable-library-validation<\/key>\s*<true\/>/);
   }
-  // nothing else is loosened
+  // nothing else is loosened; audio-input lets macOS ask for the microphone (Firmware tab)
   const keys = [...xml.matchAll(/<key>([^<]+)<\/key>/g)].map(m => m[1]);
-  assert.deepEqual(keys, ['com.apple.security.cs.disable-library-validation']);
+  assert.deepEqual(keys, ['com.apple.security.cs.disable-library-validation', 'com.apple.security.device.audio-input']);
 });
 
 test('prepare-bundle signs the ngspice folder on a Mac, before Tauri signs the app', () => {

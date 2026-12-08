@@ -1,0 +1,9 @@
+[package]
+name = "emu-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository = "https://github.com/mikroverk/esp32sim"
+description = "What every emulated CPU shares: the bus contract, the Core trait, traps, clocks, and the AArch64 encoder"
+
+[dependencies]

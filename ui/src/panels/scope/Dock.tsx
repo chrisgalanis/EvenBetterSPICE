@@ -1,4 +1,4 @@
-// Bottom dock: Scope / Bode / FFT / Console / Diagnostics / Activity / Modules / Chat.
+// Bottom dock: Scope / Bode / FFT / Console / Diagnostics / Activity / Modules / Chat / Firmware.
 import { Resizer } from '@/shell/Resizer';
 import { ScrollTabs } from '@/shell/ScrollTabs';
 import { computed } from '@preact/signals';
@@ -39,6 +39,7 @@ import { TracePicker, type PickItem, type PickRow } from './TracePicker';
 import { TraceChip } from './TraceChip';
 import { ModulePins } from '@/panels/modules/ModulePins';
 import { Chat } from '@/panels/chat/Chat';
+import { Firmware } from '@/panels/firmware/Firmware';
 import { isDesktop } from '@/agent/desktop';
 import { GuideLazy } from '@/guide/Host';
 import { guideMode } from '@/guide/state';
@@ -390,12 +391,12 @@ export function Dock({ popout }: { popout?: number } = {}) {
   const tab = scopeTab.value;
   const isWave = extra === 'none';
   const hasData = plotData.value[tab];
-  // the tabs in the order of their keys, Alt+1 ... Alt+9
-  const key = (id: string) => `Alt+${['scope', 'bode', 'fft', 'logic', 'console', 'diagnostics', 'activity', 'modules', 'chat'].indexOf(id) + 1}`;
+  // the tabs in the order of their keys, Alt+1 ... Alt+9, Alt+0
+  const key = (id: string) => `Alt+${(['scope', 'bode', 'fft', 'logic', 'console', 'diagnostics', 'activity', 'modules', 'chat', 'firmware'].indexOf(id) + 1) % 10}`;
   const tabBtn = (id: 'scope' | 'bode' | 'fft', label: string) => (
     <button class={isWave && tab === id ? 'on' : ''} role="tab" aria-selected={isWave && tab === id} title={key(id)} onClick={() => { scopeTab.value = id; dockExtra.value = 'none'; }}>{label}</button>
   );
-  const extraBtn = (id: 'logic' | 'console' | 'diagnostics' | 'activity' | 'modules' | 'chat' | 'guide', label: string, badge?: preact.JSX.Element | null) => (
+  const extraBtn = (id: 'logic' | 'console' | 'diagnostics' | 'activity' | 'modules' | 'chat' | 'firmware' | 'guide', label: string, badge?: preact.JSX.Element | null) => (
     <button class={extra === id ? 'on' : ''} role="tab" aria-selected={extra === id} title={key(id)} onClick={() => { dockExtra.value = id; }}>{label}{badge}</button>
   );
   return (
@@ -410,6 +411,7 @@ export function Dock({ popout }: { popout?: number } = {}) {
           {extraBtn('activity', 'Activity', null)}
           {extraBtn('modules', 'Modules', null)}
           {isDesktop() && extraBtn('chat', 'Chat', null)}
+          {isDesktop() && extraBtn('firmware', 'Firmware', null)}
           {(guideMode.value === 'dock' || extra === 'guide') && extraBtn('guide', 'Guide', null)}
         </ScrollTabs>
         <span class="legend" />
@@ -441,7 +443,7 @@ export function Dock({ popout }: { popout?: number } = {}) {
         {extra === 'activity' && <span class="r dock-meta">{activity.value.length} {activity.value.length === 1 ? 'entry' : 'entries'}</span>}
       </div>
       <div class="dock-body">
-        {extra === 'logic' ? <div class="logic-host"><LogicAnalyzer /></div> : extra === 'diagnostics' ? <Diagnostics /> : extra === 'activity' ? <Activity /> : extra === 'modules' ? <ModulePins /> : extra === 'chat' ? <Chat /> : extra === 'guide' ? <GuideLazy place="dock" onClose={() => { dockExtra.value = 'none'; }} /> : extra === 'console' ? <Console /> :
+        {extra === 'logic' ? <div class="logic-host"><LogicAnalyzer /></div> : extra === 'diagnostics' ? <Diagnostics /> : extra === 'activity' ? <Activity /> : extra === 'modules' ? <ModulePins /> : extra === 'chat' ? <Chat /> : extra === 'firmware' ? <Firmware /> : extra === 'guide' ? <GuideLazy place="dock" onClose={() => { dockExtra.value = 'none'; }} /> : extra === 'console' ? <Console /> :
           tab === 'bode' ? <BodeBody /> : tab === 'fft' ? <FftBody /> : <ScopeStack />}
       </div>
     </section>

@@ -92,6 +92,7 @@ Scopes: **shell** keys work everywhere outside text fields; **editor** keys are 
 | `2` | Timebase 10 ms/s | shell | Simulate |
 | `3` | Timebase 100 ms/s | shell | Simulate |
 | `4` | Timebase 1 s/s (real time) | shell | Simulate |
+| `Alt+0` | Run firmware on the microcontroller | shell | View |
 | `Alt+1` | Scope | shell | View |
 | `Alt+2` | Bode plot | shell | View |
 | `Alt+3` | FFT | shell | View |

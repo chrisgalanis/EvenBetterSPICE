@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>app.betterspice.desktop</string>
+	<key>CFBundleName</key>
+	<string>BetterSPICE</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>A microphone in your circuit can hear this computer's microphone while firmware runs. The sound stays on this computer.</string>
+</dict>
+</plist>

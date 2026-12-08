@@ -27,6 +27,8 @@ The only thing the desktop app sends by itself is the **update check**.
   selected parts, nets, live readings and diagnostics) to Claude, only when you press Ask or a ready-made question. It goes through the
   Claude Code installed on your computer, under your own Claude account and Anthropic's terms. BetterSPICE holds no
   key and does not save the chat.
+- **The Firmware tab** uses your computer's microphone only while firmware runs on a circuit with a microphone and *this computer's
+  microphone* is chosen. The sound goes to the emulated chip on your computer, is not saved and never leaves it.
 - **Help > Suggest a feature > Send** sends a suggestion you wrote, with up to 3 pictures you chose, only when you press Send (see Suggest a feature).
 
 Everything else stays on your PC: circuits, settings, the model library, the log (`betterspice.log` in the settings
