@@ -27,6 +27,8 @@ type Pin = (&'static str, u64, &'static str);
 const VOICE: Pin = ("kokoro-en-v0_19", 319_625_534, "912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7");
 /// George among the voices of the file.
 const SPEAKER: &str = "9";
+/// Less is faster: at 0.8 George takes about 12 % less time than at his own pace, which is slow for short answers.
+const PACE: &str = "0.8";
 const EXE: &str = if cfg!(windows) { "sherpa-onnx-offline-tts.exe" } else { "sherpa-onnx-offline-tts" };
 
 fn engine() -> Option<Pin> {
@@ -69,7 +71,7 @@ fn own(root: &Path) -> Option<Vec<String>> {
 fn george(root: &Path) -> Option<Vec<String>> {
     let dir = root.join(VOICE.0);
     let file = |k, f| option(k, dir.join(f));
-    dir.join("model.onnx").is_file().then(|| vec![file("kokoro-model", "model.onnx"), file("kokoro-voices", "voices.bin"), file("kokoro-tokens", "tokens.txt"), file("kokoro-data-dir", "espeak-ng-data"), format!("--sid={SPEAKER}")])
+    dir.join("model.onnx").is_file().then(|| vec![file("kokoro-model", "model.onnx"), file("kokoro-voices", "voices.bin"), file("kokoro-tokens", "tokens.txt"), file("kokoro-data-dir", "espeak-ng-data"), format!("--sid={SPEAKER}"), format!("--kokoro-length-scale={PACE}")])
 }
 
 fn option(key: &str, path: PathBuf) -> String {

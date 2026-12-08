@@ -10,7 +10,7 @@ const words = (n: string, p: string, u: string) => `${n} ${(PREFIX[p] ?? '') + U
 const digits = (d: string) => d.split('').join(' ');
 
 /** Pauses in seconds: a comma between two long clauses, a sentence, a paragraph or list item. */
-export const PAUSE = { clause: 0.2, sentence: 0.45, paragraph: 0.7 };
+export const PAUSE = { clause: 0.14, sentence: 0.34, paragraph: 0.55 };
 export interface Piece { text: string; pause: number }
 /** A clause this short is not worth a breath. */
 const CLAUSE = 28, LONGEST = 300;
