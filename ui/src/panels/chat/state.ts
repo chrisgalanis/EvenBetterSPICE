@@ -1,9 +1,14 @@
-// The Chat tab's conversation: kept while the app runs, shared with the pop-out dock, never saved.
+// The conversation of the Chat tab and of the Jarvis layout: kept while the app runs, never saved. In the Jarvis layout Claude
+// may change the circuit (`design`), and short commands such as "open the oscilloscope" are done here without it.
 import { signal } from '@preact/signals';
 import * as C from '@/state/circuit';
 import * as S from '@/state/sim';
 import { isDesktop, tauriInvoke } from '@/agent/desktop';
-import { circuitText, promptText, subjects, type ChatMessage } from './context';
+import { jarvis, followAI } from '@/state/ui';
+import { runCommand } from '@/shell/commands';
+import { said } from '@/shell/jarvis/say';
+import { WINDOWS, openWindow, closeWindow, closeAll } from '@/shell/jarvis/windows';
+import { addStep, circuitText, promptText, subjects, type ChatMessage } from './context';
 
 export const messages = signal<ChatMessage[]>([]);
 export const draft = signal('');
@@ -16,11 +21,57 @@ export async function checkReady() { ready.value = await tauriInvoke<boolean>('c
 
 const setLast = (m: Partial<ChatMessage>) => { const l = messages.peek(); messages.value = [...l.slice(0, -1), { ...l[l.length - 1], ...m }]; };
 
+const lastOf = () => messages.peek()[messages.peek().length - 1];
+
 let listening: Promise<unknown> | null = null;
 function listen() {
-  return listening ??= import('@tauri-apps/api/event').then(({ listen }) => listen<{ id: string; text: string }>('chat://text', e => {
-    if (e.payload.id === asking.peek()) setLast({ text: messages.peek()[messages.peek().length - 1].text + e.payload.text });
-  })).catch(e => { listening = null; throw e; });
+  return listening ??= import('@tauri-apps/api/event').then(({ listen }) => Promise.all([
+    listen<{ id: string; text: string }>('chat://text', e => { if (e.payload.id === asking.peek()) setLast({ text: lastOf().text + e.payload.text }); }),
+    // what Jarvis says between two tools is replaced by what it says next: the answer at the end stands on its own
+    listen<{ id: string; tool: string }>('chat://tool', e => { if (e.payload.id === asking.peek()) setLast({ text: '', steps: addStep(lastOf().steps ?? [], e.payload.tool) }); }),
+  ])).catch(e => { listening = null; throw e; });
+}
+
+/** What the user typed or said in the Jarvis layout: a short command is done at once, the rest goes to Claude. */
+export async function send(text: string) {
+  const t = text.trim(), s = t && said(t);
+  if (!t) return;
+  if (!s) return ask(t);
+  if (asking.peek()) return; // Claude is at work on the same circuit: Stop comes first
+  const names = (l: (keyof typeof WINDOWS)[]) => l.map(w => WINDOWS[w].title).join(', ');
+  let reply: string;
+  if (s.do === 'closeAll') { closeAll(); reply = 'All windows closed.'; }
+  else if (s.do === 'open') { s.windows.forEach(openWindow); reply = `${names(s.windows)} open.`; }
+  else if (s.do === 'close') { s.windows.forEach(closeWindow); reply = `${names(s.windows)} closed.`; }
+  else {
+    reply = s.reply;
+    if (s.command === 'run') S.play(); else if (s.command === 'pause') S.pause();
+    else if (s.command === 'edit.undo' && !C.canUndo.peek()) reply = 'There is nothing to undo.';
+    else if (s.command === 'edit.redo' && !C.canRedo.peek()) reply = 'There is nothing to redo.';
+    else runCommand(s.command);
+  }
+  draft.value = '';
+  messages.value = [...messages.peek(), { role: 'user', text: t }, { role: 'claude', text: reply }];
+}
+
+/** Whether the changes of an answer are still the last ones, so that they can be taken back together. */
+export const canTakeBack = (m: ChatMessage) => !!m.made && m.made.n > 0 && C.activeDoc.value === m.made.tab && (C.doc.value, C.undoDepth() === m.made.depth);
+export function takeBack(m: ChatMessage) {
+  if (!canTakeBack(m)) return;
+  for (let i = 0; i < m.made!.n; i++) C.undo();
+  messages.value = messages.peek().map(x => (x === m ? { ...m, made: undefined, undone: true } : x));
+}
+
+let began: { tab: number; depth: number; parts: number } | null = null;
+/** An answer ended or was stopped: its changes can be taken back, and a circuit that grew is shown whole. */
+function ended() {
+  const b = began;
+  began = null;
+  if (!b) return;
+  const same = C.activeDoc.peek() === b.tab, n = C.undoDepth() - b.depth;
+  if (same && n > 0) setLast({ made: { tab: b.tab, depth: C.undoDepth(), n } });
+  // after the layout has settled: the bar gets its buttons back, which changes the room for the canvas
+  if (!same || C.doc.peek().parts.length > b.parts) setTimeout(() => runCommand('view.fit'), 120);
 }
 
 export async function ask(question: string) {
@@ -35,14 +86,20 @@ export async function ask(question: string) {
   const about = subjects(doc, topo, selection);
   messages.value = [...messages.peek(), { role: 'user', text: q, about: [...about.parts, ...about.modules, ...about.nets] }, { role: 'claude', text: '' }];
   draft.value = '';
+  const design = jarvis.peek();
+  if (design) followAI.value = true;
+  began = design ? { tab: C.activeDoc.peek(), depth: C.undoDepth(), parts: doc.parts.length } : null;
   try {
     await listen();
-    const text = await tauriInvoke<string>('chat_ask', { id, prompt });
+    const text = await tauriInvoke<string>('chat_ask', { id, prompt, design });
     if (asking.peek() === id) setLast({ text });
   } catch (e) {
     if (asking.peek() === id) setLast({ error: String((e as any)?.message ?? e) });
   } finally {
-    if (asking.peek() === id) asking.value = '';
+    if (asking.peek() === id) {
+      asking.value = '';
+      ended();
+    }
   }
 }
 
@@ -51,6 +108,7 @@ export function stop() {
   if (!id) return;
   asking.value = '';
   setLast({ stopped: true });
+  ended();
   tauriInvoke('chat_stop', { id }).catch(e => console.warn('chat_stop', e));
 }
 

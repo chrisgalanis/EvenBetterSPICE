@@ -9,6 +9,31 @@ https://bspicesim.com/try.html), the full manual online (https://bspicesim.com/m
 
 ## 1. The window
 
+The desktop app and its browser mode start in the **Jarvis** layout. **View > Layout** switches between Jarvis and **Classic**, the
+layout the rest of this guide describes. The choice is remembered. The web app has Classic only.
+
+### The Jarvis layout
+
+You say what you want to build, and the schematic grows in the middle of the window while Jarvis (Claude) draws it, simulates it and
+corrects it.
+
+- **Ask for a circuit** in the bar at the bottom: "I want to make a circuit of a blinking LED". Then go on from there: "make it blink
+  twice as fast", "use a 5 V supply".
+- **Speak**: click the microphone, talk, and stop. The words are sent when you stop talking. Esc throws them away. Your system turns
+  speech into text and asks for permission the first time.
+- **Ask about parts or change them**: select them on the schematic. Their names appear above the bar, and the next question or change is about them.
+- **Windows on demand**: "open the oscilloscope", "show the logic analyzer and the inspector", "close everything". Also: Bode plot,
+  spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules and user guide. Drag a window by
+  its title, resize it at its lower right corner. Short commands like these, and "run", "pause", "undo", "save" and "fit", work at once and send nothing to Claude.
+- **Undo these changes** under an answer takes back everything that answer changed, as long as nothing was changed after it. **Stop** ends an answer.
+- **Tools** at the top right shows the menus and the toolbar for drawing by hand. All keys work as in Classic.
+
+Jarvis changes the open circuit right away and never saves it. It can place and wire parts, set values, run simulations and open windows. It has no
+other access to your files. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
+Claude usage. Answers can be wrong, so check them against the datasheet.
+
+### The Classic layout
+
 | Area | What it is |
 |---|---|
 | Menu bar | The BetterSPICE wordmark, then File, Edit, View, Place, Simulate, Analysis, Tools, Examples, Help. On the right: **Follow AI**, the file name and saved state, and the view switch **Schematic / Analysis / Split** (Ctrl+1 / Ctrl+2 / Ctrl+3) |
@@ -1313,7 +1338,9 @@ smaller chips. The README there lists the wires of each chip.
 
 ## 11. Working with an AI agent
 
-**Ask about your circuit: the Chat tab** (Alt+9, desktop app). Select parts, wires or labels on the schematic and ask why
+**Design by talking: the Jarvis layout** is described in section 1.
+
+**Ask about your circuit: the Chat tab** of the Classic layout (Alt+9, desktop app). Select parts, wires or labels on the schematic and ask why
 they are connected the way they are, or click one of the ready-made questions. With nothing selected the question is about the whole
 circuit. Claude gets the parts with their pins, nets, values and live readings, and answers in the tab. It only
 explains: it can't change the circuit. The chat runs through [Claude Code](https://claude.com/claude-code) on your

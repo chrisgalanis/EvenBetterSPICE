@@ -35,6 +35,7 @@ These are the UI's node tests. Each `*.test.mjs` file runs with `node --test ui/
 | `clip-flag-turn.test.mjs` | Copy, paste and duplicate keep the turn and mirror of a power or ground flag. |
 | `cmc-curve.test.mjs` | Reading a choke's datasheet tables: units, headers, delimiters, columns and refusals. |
 | `compare-curves.test.mjs` | The Assign model dialog's compare curves: device equations against hand-computed points. |
+| `jarvis.test.mjs` | The Jarvis layout: short commands, where windows open, the steps of an answer, and the contrast of its colours. |
 | `chat.test.mjs` | The Chat tab: what Claude is told about the selected parts, nets and readings, and how an answer is laid out. |
 | `compat-corpus.test.mjs` | The app's parse path opens every file saved by released versions and a save and reopen gives the same document. |
 | `console-model.test.mjs` | The console model: levels, channels, search, grouping and text export. |

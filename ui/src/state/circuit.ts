@@ -381,6 +381,8 @@ function trimHistory(r: BscDoc) {
   // once per document: the oldest steps are gone, so Undo stops short of the file as it was opened
   if (!historyNoted) { historyNoted = true; showToast(`The undo history keeps the last ${max} steps. The older ones were dropped.`, 6000, { kind: 'info' }); }
 }
+/** How many steps Undo has: whoever made the last ones can tell whether they are still the last. */
+export const undoDepth = () => undoStack.length;
 export function undo(author: Author = 'user'): boolean {
   const s = undoStack.pop();
   if (!s) return false;

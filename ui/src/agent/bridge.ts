@@ -361,11 +361,11 @@ function openRule(p: Json, author: string) {
   return (d: any, path: string | null) => (tab ? C.openTab(d, path, author) !== null : C.openDoc(d, path, author));
 }
 let annId = 0;
-const PANELS_SIDE = ['inspector', 'library', 'diagnostics', 'activity', 'console', 'logic'];
+const PANELS_SIDE = ['inspector', 'measurements', 'library', 'diagnostics', 'activity', 'console', 'logic', 'modules', 'firmware', 'analysis'];
 const PANELS_SCOPE = ['scope', 'bode', 'fft'];
 /** Panels by the shell command that shows them (dock tab, leaving the Analysis view): setting a tab signal alone showed
  *  nothing while the dock was on another tab or hidden. */
-const PANEL_CMD: Record<string, string> = { console: 'view.console', diagnostics: 'view.diagnostics', activity: 'view.activity', logic: 'view.logic', scope: 'view.scope', bode: 'view.bode', fft: 'view.fft' };
+const PANEL_CMD: Record<string, string> = { console: 'view.console', diagnostics: 'view.diagnostics', activity: 'view.activity', logic: 'view.logic', scope: 'view.scope', bode: 'view.bode', fft: 'view.fft', modules: 'view.modules', firmware: 'view.firmware' };
 const DIALOGS = ['examples', 'palette', 'wizard', 'simsetup', 'about', 'shortcuts'];
 
 const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>> = {
@@ -489,9 +489,18 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
   },
   async open_panel(p, author) {
     const name = String(need(p.name, 'name')).toLowerCase();
+    if (U.jarvis.peek()) {
+      const W = await import('../shell/jarvis/windows');
+      if (W.isWindow(name)) {
+        if (p.close === true) { W.closeWindow(name); presence(author, `Closed ${name}`); return { closed: name }; }
+        W.openWindow(name); presence(author, `Opened ${name}`); return { opened: name };
+      }
+    }
+    if (p.close === true) return { closed: null, reason: 'Only the windows of the Jarvis layout close. In the Classic layout the panels stay where they are.' };
     const { runCommand } = await import('../shell/commands');
-    if (PANEL_CMD[name]) runCommand(PANEL_CMD[name]);
-    else if (name === 'inspector') {
+    if (name === 'analysis') U.viewMode.value = 'split';
+    else if (PANEL_CMD[name]) runCommand(PANEL_CMD[name]);
+    else if (name === 'inspector' || name === 'measurements') {
       // shown even when the user hid it (Ctrl+Shift+B): the answer says it opened
       U.showPane('side');
       if (U.viewMode.peek() === 'analysis') U.viewMode.value = 'schematic';

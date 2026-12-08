@@ -95,10 +95,25 @@ export function circuitText({ doc, topo, selection, reading, sheets = [], diags 
   return out.join('\n');
 }
 
-export interface ChatMessage { role: 'user' | 'claude'; text: string; about?: string[]; error?: string; stopped?: boolean }
+export interface ChatMessage { role: 'user' | 'claude'; text: string; about?: string[]; error?: string; stopped?: boolean; undone?: boolean;
+  /** what Jarvis did for it, in order */
+  steps?: string[];
+  /** the undo steps it made: `n` of them, the last at `depth` of the circuit in tab `tab` */
+  made?: { tab: number; depth: number; n: number } }
 
 /** The whole prompt: the circuit as it is now, the conversation so far (its last 20 messages), the question. */
 export function promptText(circuit: string, before: ChatMessage[], question: string): string {
-  const said = before.filter(m => m.text).slice(-20).map(m => (m.role === 'user' ? `User${m.about?.length ? ` (with ${m.about.join(', ')} selected)` : ''}: ` : 'You: ') + m.text);
+  const said = before.filter(m => m.text).slice(-20).map(m => (m.role === 'user' ? `User${m.about?.length ? ` (with ${m.about.join(', ')} selected)` : ''}: ` : 'You: ') + m.text + (m.undone ? '\n(The user undid these changes.)' : ''));
   return [`<circuit>\n${circuit}\n</circuit>`, said.length ? `<conversation>\n${said.join('\n\n')}\n</conversation>` : '', question].filter(Boolean).join('\n\n');
+}
+
+const STEPS: [string, RegExp][] = [
+  ['Reading the circuit', /^(get_circuit|get_diags|screenshot|check_drawing)$/], ['Looking up parts', /^(list_parts|parts_|model_info|symbols_list|list_examples)/],
+  ['Editing the circuit', /^(apply|add_|place_part|move|open_circuit|open_example)/], ['Changing parts', /^(set_param|delete)$/], ['Simulating', /^(simulate|run_analysis|tolerance|temp_sweep|run_live)$/],
+  ['Measuring', /^(measure|get_)/], ['Arranging the view', /./],
+];
+/** The steps with one more tool call, named for a person. The same step in a row is one. */
+export function addStep(steps: string[], tool: string): string[] {
+  const s = STEPS.find(([, re]) => re.test(tool))![0];
+  return steps[steps.length - 1] === s ? steps : [...steps, s];
 }

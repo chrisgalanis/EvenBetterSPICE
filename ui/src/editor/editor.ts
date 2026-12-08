@@ -43,7 +43,7 @@ import { fusePop } from './fuseState';
 import { netName, netShortName, prettyNetText } from './netname';
 import { inlineEdit, validName, nextName, setInlineHost } from './inline';
 import { openNoteEditor, editingNote, setTextEditView } from './textedit';
-import { voltPacked, packedCss, dotSpeed, DOT_CAP, dotBin, binLevel, dotShape, DOT_SPACING, DOT_BINS, DOT_INK_DARK, DOT_INK_LIGHT, I_MIN, zeroFor, setLightCanvas } from './looks';
+import { setHudColours, voltPacked, packedCss, dotSpeed, DOT_CAP, dotBin, binLevel, dotShape, DOT_SPACING, DOT_BINS, DOT_INK_DARK, DOT_INK_LIGHT, I_MIN, zeroFor, setLightCanvas } from './looks';
 import { liveLook } from '../state/ui';
 import { glassOf, liveScreens, pointOn, screenClock, screenRect, type LiveScreen } from '../state/screens';
 import { VoltLegend, voltLegend } from './legend';
@@ -106,6 +106,7 @@ function readTheme(el: Element): Theme {
   const cs = getComputedStyle(el);
   const g = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
   if (document.documentElement.dataset.ground === 'light') setLightCanvas(rgb(g('--sch-bg', '#FAFAFA')));
+  setHudColours(document.documentElement.dataset.theme === 'jarvis');
   return {
     bg: g('--sch-bg', '#0D0D0D'), grid: g('--sch-grid', '#242424'), dot: g('--dot', '#FFE14D'), sel: g('--sel', '#FF8800'),
     label: g('--label', '#888888'), value: g('--label-value', '#FFFFFF'), body: g('--sch-body', '#D0D0D0'),

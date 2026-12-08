@@ -22,7 +22,7 @@
 //!   (events `app://recent`, `app://open-files`, `app://save-and-close`); window state and single instance
 //! - `agent_reply`, `agent_emit`, `agent_info`: the in-webview side of the control API (see agent_api.rs)
 //! - `browser_open`: View > Open in browser (browser.rs: `--browser` serves this UI to a browser on 127.0.0.1:47810)
-//! - `chat_ready() -> bool`, `chat_ask({ id, prompt }) -> text`, `chat_stop({ id })`: the Chat tab (chat.rs; event `chat://text` `{ id, text }`)
+//! - `chat_ready() -> bool`, `chat_ask({ id, prompt, design }) -> text`, `chat_stop({ id })`: the chat and Jarvis (chat.rs; events `chat://text` `{ id, text }`, `chat://tool` `{ id, tool }`)
 //! - `pick_firmware() -> path | null`, `firmware_start({ path, wiring }) -> run`, `firmware_sync({ run, input }) -> report`, `firmware_stop({ run })`: the Firmware tab (firmware.rs)
 //! - `open_website() -> url`: Help > BetterSPICE website, https://bspicesim.com in the default browser (browser.rs)
 

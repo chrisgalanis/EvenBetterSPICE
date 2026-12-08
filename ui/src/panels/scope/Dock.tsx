@@ -385,12 +385,58 @@ function paneGroup(i: number): string {
   return typeof g === 'string' && g && ps.every(p => p.group === g) ? g : '';
 }
 
+export type DockTab = 'scope' | 'bode' | 'fft' | Exclude<typeof dockExtra.value, 'none'>;
+
+/** The buttons of one tab: zoom, cursors, fit and what else it has. */
+export function DockTools({ of: tab }: { of: DockTab }) {
+  if (tab === 'scope' || tab === 'bode' || tab === 'fft') {
+    const hasData = plotData.value[tab];
+    return (
+      <div class="r">
+        {tab === 'scope' && <button class="tb wide-tb" title="Add another scope below (traces can be dragged between scopes)" aria-label="Add scope" onClick={() => { activeScope.value = addScope(); }}><Icon name="plus" size={14} />Scope</button>}
+        <button class="tb" title="Zoom in" aria-label="Zoom in" disabled={!hasData} onClick={() => { scopeZoom.value = { n: scopeZoom.value.n + 1, dir: 1 }; }}><Icon name="zin" /></button>
+        <button class="tb" title="Zoom out" aria-label="Zoom out" disabled={!hasData} onClick={() => { scopeZoom.value = { n: scopeZoom.value.n + 1, dir: -1 }; }}><Icon name="zout" /></button>
+        <button class={'tb' + (scopeCursors.value ? ' on' : '')} title="Cursors" aria-label="Cursors" aria-pressed={scopeCursors.value} disabled={!hasData} onClick={() => { scopeCursors.value = !scopeCursors.value; }}><Icon name="cursor" /></button>
+        {tab === 'scope' && <button class={'tb wide-tb keep-label' + (fitViewOn() ? ' on' : '')} title="Paused and zoomed in time: fit the vertical axis to the voltages and currents in view, as the Analysis plot does. Off keeps the axis of the whole record." aria-label="Fit Y to view" aria-pressed={fitViewOn()} onClick={() => setFitView(!fitViewOn())}>Fit Y</button>}
+        <button class="tb" title="Fit" aria-label="Fit" disabled={!hasData} onClick={() => { scopeReset.value++; clearAutoRanges(); }}><Icon name="fit" /></button>
+      <button class={'tb' + (scopeLink.value ? ' on' : '')} title={scopeLink.value ? 'Time axes linked: zoom and pan move every scope together (click to zoom each on its own)' : 'Time axes separate (click to link: zoom and pan move every scope together)'} aria-label="Link scope time axes" aria-pressed={scopeLink.value} onClick={() => { scopeLink.value = !scopeLink.value; }}><Icon name="link" /></button>
+        {tab === 'scope' && <button class="tb wide-tb" title="Clear the scope history (all scopes) and restart the auto scale" aria-label="Clear scope" onClick={() => { clearTraces(); clearAutoRanges(); clearHeldRanges(); }}><Icon name="erase" size={14} />Clear history</button>}
+      </div>
+    );
+  }
+  if (tab === 'logic') return (
+    <div class="r">
+      <button class="tb" title="Zoom in" aria-label="Zoom in" disabled={!logicHasData()} onClick={logicZoomIn}><Icon name="zin" /></button>
+      <button class="tb" title="Zoom out" aria-label="Zoom out" disabled={!logicHasData()} onClick={logicZoomOut}><Icon name="zout" /></button>
+      <button class={'tb' + (logicCursors.value.a !== null || logicCursors.value.b !== null ? ' on' : '')} title="Cursors: A and B, drag them along the time axis" aria-label="Cursors" aria-pressed={logicCursors.value.a !== null || logicCursors.value.b !== null} disabled={!logicHasData()} onClick={logicToggleCursors}><Icon name="cursor" /></button>
+      <button class="tb" title="Fit: the whole recording (paused) or the live window (running)" aria-label="Fit" disabled={!logicHasData()} onClick={logicFit}><Icon name="fit" /></button>
+    </div>
+  );
+  return null;
+}
+
+/** What one tab shows. */
+export function DockBody({ of: tab }: { of: DockTab }) {
+  switch (tab) {
+    case 'logic': return <div class="logic-host"><LogicAnalyzer /></div>;
+    case 'diagnostics': return <Diagnostics />;
+    case 'activity': return <Activity />;
+    case 'modules': return <ModulePins />;
+    case 'chat': return <Chat />;
+    case 'firmware': return <Firmware />;
+    case 'guide': return <GuideLazy place="dock" onClose={() => { dockExtra.value = 'none'; }} />;
+    case 'console': return <Console />;
+    case 'bode': return <BodeBody />;
+    case 'fft': return <FftBody />;
+    default: return <ScopeStack />;
+  }
+}
+
 export function Dock({ popout }: { popout?: number } = {}) {
   if (!popout && dockOut.value) return null;
   const extra = dockExtra.value;
   const tab = scopeTab.value;
-  const isWave = extra === 'none';
-  const hasData = plotData.value[tab];
+  const isWave = extra === 'none', shown: DockTab = isWave ? tab : extra;
   // the tabs in the order of their keys, Alt+1 ... Alt+9, Alt+0
   const key = (id: string) => `Alt+${(['scope', 'bode', 'fft', 'logic', 'console', 'diagnostics', 'activity', 'modules', 'chat', 'firmware'].indexOf(id) + 1) % 10}`;
   const tabBtn = (id: 'scope' | 'bode' | 'fft', label: string) => (
@@ -415,26 +461,7 @@ export function Dock({ popout }: { popout?: number } = {}) {
           {(guideMode.value === 'dock' || extra === 'guide') && extraBtn('guide', 'Guide', null)}
         </ScrollTabs>
         <span class="legend" />
-        {isWave && (
-          <div class="r">
-            {tab === 'scope' && <button class="tb wide-tb" title="Add another scope below (traces can be dragged between scopes)" aria-label="Add scope" onClick={() => { activeScope.value = addScope(); }}><Icon name="plus" size={14} />Scope</button>}
-            <button class="tb" title="Zoom in" aria-label="Zoom in" disabled={!hasData} onClick={() => { scopeZoom.value = { n: scopeZoom.value.n + 1, dir: 1 }; }}><Icon name="zin" /></button>
-            <button class="tb" title="Zoom out" aria-label="Zoom out" disabled={!hasData} onClick={() => { scopeZoom.value = { n: scopeZoom.value.n + 1, dir: -1 }; }}><Icon name="zout" /></button>
-            <button class={'tb' + (scopeCursors.value ? ' on' : '')} title="Cursors" aria-label="Cursors" aria-pressed={scopeCursors.value} disabled={!hasData} onClick={() => { scopeCursors.value = !scopeCursors.value; }}><Icon name="cursor" /></button>
-            {tab === 'scope' && <button class={'tb wide-tb keep-label' + (fitViewOn() ? ' on' : '')} title="Paused and zoomed in time: fit the vertical axis to the voltages and currents in view, as the Analysis plot does. Off keeps the axis of the whole record." aria-label="Fit Y to view" aria-pressed={fitViewOn()} onClick={() => setFitView(!fitViewOn())}>Fit Y</button>}
-            <button class="tb" title="Fit" aria-label="Fit" disabled={!hasData} onClick={() => { scopeReset.value++; clearAutoRanges(); }}><Icon name="fit" /></button>
-          <button class={'tb' + (scopeLink.value ? ' on' : '')} title={scopeLink.value ? 'Time axes linked: zoom and pan move every scope together (click to zoom each on its own)' : 'Time axes separate (click to link: zoom and pan move every scope together)'} aria-label="Link scope time axes" aria-pressed={scopeLink.value} onClick={() => { scopeLink.value = !scopeLink.value; }}><Icon name="link" /></button>
-            {tab === 'scope' && <button class="tb wide-tb" title="Clear the scope history (all scopes) and restart the auto scale" aria-label="Clear scope" onClick={() => { clearTraces(); clearAutoRanges(); clearHeldRanges(); }}><Icon name="erase" size={14} />Clear history</button>}
-          </div>
-        )}
-        {extra === 'logic' && (
-          <div class="r">
-            <button class="tb" title="Zoom in" aria-label="Zoom in" disabled={!logicHasData()} onClick={logicZoomIn}><Icon name="zin" /></button>
-            <button class="tb" title="Zoom out" aria-label="Zoom out" disabled={!logicHasData()} onClick={logicZoomOut}><Icon name="zout" /></button>
-            <button class={'tb' + (logicCursors.value.a !== null || logicCursors.value.b !== null ? ' on' : '')} title="Cursors: A and B, drag them along the time axis" aria-label="Cursors" aria-pressed={logicCursors.value.a !== null || logicCursors.value.b !== null} disabled={!logicHasData()} onClick={logicToggleCursors}><Icon name="cursor" /></button>
-            <button class="tb" title="Fit: the whole recording (paused) or the live window (running)" aria-label="Fit" disabled={!logicHasData()} onClick={logicFit}><Icon name="fit" /></button>
-          </div>
-        )}
+        <DockTools of={shown} />
         <div class="r pop-r">
           {popout
             ? <button class="tb wide-tb" title="Put the dock back in the main window and close this window" aria-label="Dock back" onClick={() => dockBack(popout)}><Icon name="dockin" size={14} />Dock back</button>
@@ -443,8 +470,7 @@ export function Dock({ popout }: { popout?: number } = {}) {
         {extra === 'activity' && <span class="r dock-meta">{activity.value.length} {activity.value.length === 1 ? 'entry' : 'entries'}</span>}
       </div>
       <div class="dock-body">
-        {extra === 'logic' ? <div class="logic-host"><LogicAnalyzer /></div> : extra === 'diagnostics' ? <Diagnostics /> : extra === 'activity' ? <Activity /> : extra === 'modules' ? <ModulePins /> : extra === 'chat' ? <Chat /> : extra === 'firmware' ? <Firmware /> : extra === 'guide' ? <GuideLazy place="dock" onClose={() => { dockExtra.value = 'none'; }} /> : extra === 'console' ? <Console /> :
-          tab === 'bode' ? <BodeBody /> : tab === 'fft' ? <FftBody /> : <ScopeStack />}
+        <DockBody of={shown} />
       </div>
     </section>
   );

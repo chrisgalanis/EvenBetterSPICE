@@ -7,6 +7,8 @@
 	<key>CFBundleName</key>
 	<string>BetterSPICE</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>A microphone in your circuit can hear this computer's microphone while firmware runs. The sound stays on this computer.</string>
+	<string>You can speak to Jarvis, and a microphone in your circuit can hear this computer's microphone while firmware runs.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say to Jarvis into text. Apple may do this on its servers.</string>
 </dict>
 </plist>

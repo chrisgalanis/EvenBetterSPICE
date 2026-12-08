@@ -69,4 +69,14 @@
   --sel: #A04400; --label: #555555; --label-value: #161616; --scope-bg: #EDEDED;
   --tr1: #8A6A00; --tr2: #12703A; --tr3: #B84E00; --tr4: #1D4ED8; --tr5: #6D28D9; --tr6: #B32020;
 }
+/* The Jarvis layout (View > Layout): cyan light on near-black blue, orange for what needs attention (shell/jarvis). */
+:root[data-ground="dark"][data-theme="jarvis"] {
+  --ground: #00050A; --surface: #03101A; --raised: #062231; --rule: #0B4656;
+  --text: #CCFFFF; --muted: #74B4C2; --faint: #5F9CAB; --muted-on-raised: #74B4C2;
+  --accent: #00DDFF; --accent-hi: #7CEEFF; --accent-text: #00DDFF; --on-accent: #00050A;
+  --ok: #2BE6A8; --warn: #FFB03B; --unv: #FFC14D; --danger: #FF6B5E; --info: #3FA9FF; --info-text: #6FC0FF; --ai: #00DDFF;
+  --sch-bg: #00070D; --sch-grid: #07303C; --sch-body: #A6E9F4; --v-pos: #00DDFF; --v-neg: #FF8C00; --v-zero: #3E707C; --dot: #FFFFFF;
+  --sel: #FF9D1F; --label: #74B4C2; --label-value: #CCFFFF; --led: 0, 221, 255; --scope-bg: #00070D;
+  --tr1: #00DDFF; --tr2: #FF9D1F; --tr3: #2BE6A8; --tr4: #6FA8FF; --tr5: #E58CFF; --tr6: #FF6B5E;
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; } }

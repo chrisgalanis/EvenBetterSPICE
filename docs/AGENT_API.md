@@ -132,7 +132,7 @@ Requests are JSON-RPC 2.0. Params are objects. The MCP server lists 43 tools (`t
 | `select` | `{ids}` | `{selection}` |
 | `view_focus` | `{ids}` or `{points}` | `{applied}` (false when the user turned off Follow AI) |
 | `view_set` | `{zoom, center: [x,y]}` | `{applied}` |
-| `open_panel` | `{name}`: inspector, library, diagnostics, activity, console, logic, scope, bode, fft (dock tabs leave the Analysis view), and the dialogs examples, palette, wizard, simsetup, about, shortcuts | `{opened}` |
+| `open_panel` | `{name, close?}`: inspector, measurements, library, diagnostics, activity, console, logic, scope, bode, fft, modules, firmware, analysis (dock tabs leave the Analysis view. In the Jarvis layout each is a window, and `close: true` closes it), and the dialogs examples, palette, wizard, simsetup, about, shortcuts | `{opened}` |
 | `set_mode` | `{mode}`: schematic, analysis, split | `{mode}` |
 | `show_trace` | `{probe}` (probe label) | `{shown}` |
 | `annotate` | `{at, text}` | `{id}`: a pinned note on the canvas |

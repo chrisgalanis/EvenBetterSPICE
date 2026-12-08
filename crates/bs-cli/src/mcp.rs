@@ -56,7 +56,7 @@ pub fn tools() -> Vec<Value> {
         tool("select", "Select elements in the user's view (app only).", json!({"ids": ids_schema()}), &["ids"]),
         tool("view_focus", "Pan/zoom the user's view to parts (`ids`) or grid `points` (app only).", json!({"ids": ids_schema(), "points": {"type": "array", "items": pt_schema("point")}}), &[]),
         tool("view_set", "Set zoom (1 = 20 px per grid unit) and center (grid) of the user's view (app only).", json!({"zoom": {"type": "number"}, "center": pt_schema("center")}), &[]),
-        tool("open_panel", "Open a panel: inspector, diagnostics, activity, library, scope, bode, fft (app only).", json!({"name": {"type": "string"}}), &["name"]),
+        tool("open_panel", "Open a panel: inspector, measurements, library, scope (oscilloscope), bode, fft, logic (logic analyzer), console, diagnostics, activity, modules, firmware, analysis (app only). `close: true` closes it (Jarvis layout: each panel is a window of its own).", json!({"name": {"type": "string"}, "close": {"type": "boolean"}}), &["name"]),
         tool("set_mode", "View mode: schematic, analysis or split (app only).", json!({"mode": {"type": "string", "enum": ["schematic", "analysis", "split"]}}), &["mode"]),
         tool("show_trace", "Show a probe's trace in the scope (app only).", json!({"probe": {"type": "string"}}), &["probe"]),
         tool("annotate", "Pin a note on the canvas at a grid point (app only).", json!({"at": pt_schema("grid point"), "text": {"type": "string"}}), &["at", "text"]),

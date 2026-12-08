@@ -18,6 +18,11 @@ pub fn hub() -> Option<&'static Arc<Hub>> {
     HUB.get()
 }
 
+/// Why agents cannot reach this window (another one has the port), if they cannot.
+pub fn start_error() -> Option<&'static String> {
+    START_ERROR.get()
+}
+
 struct WebviewLink(tauri::AppHandle);
 
 impl UiLink for WebviewLink {
