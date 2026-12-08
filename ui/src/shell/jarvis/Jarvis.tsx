@@ -20,7 +20,7 @@ import { Message } from '@/panels/chat/Chat';
 import { Windows } from './FloatWindows';
 import { drawn, openWindow, stage, isOpen } from './windows';
 import { focusBar } from './bar';
-import { canListen, cancelListening, listen, listening, stopListening, voiceError } from './voice';
+import { canListen, cancelListening, checkInput, listen, listening, stopListening, voiceError } from './voice';
 import { cancelVoice, checkVoice, getVoice, hush, loading, muted, setMuted, speakError, speaking, voice, wake } from './speak';
 import './jarvis.css';
 
@@ -136,7 +136,7 @@ drawn.parts = () => {
 
 export function Jarvis() {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { void checkReady(); void checkVoice(); focusBar(); return () => { cancelListening(); hush(); }; }, []);
+  useEffect(() => { void checkReady(); void checkVoice(); void checkInput(); focusBar(); return () => { cancelListening(); hush(); }; }, []);
   useLayoutEffect(() => {
     const el = box.current!, read = () => { stage.value = { w: el.clientWidth, h: el.clientHeight }; };
     read();

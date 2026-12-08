@@ -9,7 +9,7 @@ import { runCommand } from '@/shell/commands';
 import { said } from '@/shell/jarvis/say';
 import { hush, speak, wake } from '@/shell/jarvis/speak';
 import { WINDOWS, openWindow, closeWindow, closeAll } from '@/shell/jarvis/windows';
-import { addStep, circuitText, promptText, subjects, type ChatMessage } from './context';
+import { addStep, splitSay, circuitText, promptText, subjects, type ChatMessage } from './context';
 
 export const messages = signal<ChatMessage[]>([]);
 export const draft = signal('');
@@ -95,7 +95,11 @@ export async function ask(question: string) {
   try {
     await listen();
     const text = await tauriInvoke<string>('chat_ask', { id, prompt, design });
-    if (asking.peek() === id) { setLast({ text }); if (design) void speak(text); }
+    if (asking.peek() === id) {
+      const a = design ? splitSay(text) : { text, say: '' };
+      setLast({ text: a.text || a.say });
+      if (design) void speak(a.say || a.text);
+    }
   } catch (e) {
     if (asking.peek() === id) setLast({ error: String((e as any)?.message ?? e) });
   } finally {

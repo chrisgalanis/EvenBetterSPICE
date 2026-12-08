@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import * as C from '@/state/circuit';
 import { editor } from '@/shell/adapters';
 import { jarvis } from '@/state/ui';
-import { subjects, type ChatMessage } from './context';
+import { splitSay, subjects, type ChatMessage } from './context';
 import { blocks, type Span } from './format';
 import { messages, draft, asking, ready, checkReady, ask, stop, clearChat, canTakeBack, takeBack } from './state';
 import './chat.css';
@@ -34,7 +34,7 @@ export function Message({ m, writing }: { m: ChatMessage; writing: boolean }) {
   return (
     <div class="chat-a">
       {!!m.steps?.length && <details class="chat-steps" open={writing}><summary>{m.steps.length} {m.steps.length === 1 ? 'step' : 'steps'}</summary><ul>{m.steps.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      <Answer text={m.text} />
+      <Answer text={writing && jarvis.value ? splitSay(m.text).text : m.text} />
       {writing && !m.text && !m.steps?.length && <p class="chat-note">{jarvis.value ? 'Jarvis' : 'Claude'} is thinking…</p>}
       {m.stopped && <p class="chat-note">Stopped.</p>}
       {m.undone && <p class="chat-note">These changes were undone.</p>}

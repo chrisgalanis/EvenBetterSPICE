@@ -6,6 +6,8 @@
 //! - `speech_install()`: download (`speech://progress` `{done, total}`), check, unpack. `speech_cancel()` ends it
 //! - `speech_say({text}) -> base64 WAV`: one sentence or two
 //!
+//! - `speech_input_ok() -> bool`: the page may ask for speech recognition without macOS ending the app
+//!
 //! A voice of the user's own in `voice/own` of the settings folder is used instead of George: a Piper voice as sherpa-onnx packs
 //! them (`vits-piper-*`: one `.onnx`, `tokens.txt`, `espeak-ng-data`, and the voice's `.onnx.json` for its pace).
 //!
@@ -94,6 +96,37 @@ pub fn speech_status() -> Value {
     let parts = wanted(&root);
     let state = if parts.is_none() { "unsupported" } else if ready(&root).is_some() { "ready" } else { "missing" };
     json!({ "state": state, "mb": parts.map(|l| l.iter().map(|(p, _)| p.1).sum::<u64>() / 1_000_000) })
+}
+
+/// macOS looks for the permission texts (Info.plist) of the program it holds responsible for this one. Started from a terminal or an
+/// agent that is the starter, and when that has no text for speech recognition, the first question ends this app, unsaved work and all.
+#[tauri::command]
+pub fn speech_input_ok() -> bool {
+    crate::browser::active() || responsible_for_itself()
+}
+
+#[cfg(target_os = "macos")]
+fn responsible_for_itself() -> bool {
+    use std::ffi::{c_char, c_int, c_void};
+    extern "C" {
+        fn dlsym(handle: *mut c_void, name: *const c_char) -> *mut c_void;
+    }
+    // looked up by name: the function is in no header, and a system without it counts as fine
+    // SAFETY: RTLD_DEFAULT (-2) and a NUL-terminated name; the function takes a pid and returns one
+    unsafe {
+        let f = dlsym(-2isize as *mut c_void, c"responsibility_get_pid_responsible_for_pid".as_ptr());
+        if f.is_null() {
+            return true;
+        }
+        let f: extern "C" fn(c_int) -> c_int = std::mem::transmute(f);
+        let me = std::process::id() as c_int;
+        f(me) == me
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn responsible_for_itself() -> bool {
+    true
 }
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -231,6 +264,16 @@ mod tests {
             assert_eq!(wanted(&dir).unwrap().len(), 1);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Run by hand from a terminal (no) and through launchd (yes): BS_OWN_PROGRAM says which.
+    #[test]
+    fn knows_who_started_it() {
+        let own = responsible_for_itself();
+        println!("responsible for itself: {own}");
+        if let Ok(want) = std::env::var("BS_OWN_PROGRAM") {
+            assert_eq!(own, want == "yes");
+        }
     }
 
     /// The real engine and voice, from a folder that holds their downloads: BS_VOICE_TEST=<folder>.

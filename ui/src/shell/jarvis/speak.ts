@@ -34,11 +34,26 @@ async function sound(text: string): Promise<AudioBuffer | null> {
 }
 /** Voices are recorded at different levels: the loudest point goes to 70 %, a quiet one at most to four times itself. */
 const level = (buf: AudioBuffer) => { let m = 0; for (const v of buf.getChannelData(0)) m = Math.max(m, Math.abs(v)); return m ? Math.min(4, 0.7 / m) : 1; };
-const play = (buf: AudioBuffer) => new Promise<void>(done => {
+/** The part of a sound between its own silences, in seconds: the pause after it is ours. */
+function heard(buf: AudioBuffer): [from: number, length: number] {
+  const d = buf.getChannelData(0);
+  let a = 0, b = d.length - 1, top = 0;
+  for (const v of d) top = Math.max(top, Math.abs(v));
+  while (a < b && Math.abs(d[a]) < top * 0.02) a++;
+  while (b > a && Math.abs(d[b]) < top * 0.02) b--;
+  const edge = 0.03 * buf.sampleRate; // soft first and last sounds stay
+  a = Math.max(0, a - edge); b = Math.min(d.length, b + edge);
+  return [a / buf.sampleRate, (b - a) / buf.sampleRate];
+}
+let free = 0; // when the last piece and its pause are over, on the sound clock
+const play = (buf: AudioBuffer, pause: number) => new Promise<void>(done => {
   const s = playing = ctx!.createBufferSource();
   const g = ctx!.createGain();
   g.gain.value = level(buf); g.connect(ctx!.destination);
-  s.buffer = buf; s.connect(g); s.onended = () => done(); s.start();
+  s.buffer = buf; s.connect(g); s.onended = () => done();
+  const [from, length] = heard(buf), at = Math.max(ctx!.currentTime, free);
+  free = at + length + pause;
+  s.start(at, from, length);
 });
 
 export async function speak(text: string) {
@@ -49,13 +64,14 @@ export async function speak(text: string) {
   if (!parts.length) return;
   speaking.value = true;
   try {
-    let next: Promise<AudioBuffer | null> | null = sound(parts[0]);
+    free = 0;
+    let next: Promise<AudioBuffer | null> | null = sound(parts[0].text);
     for (let i = 0; next; i++) {
       const buf: AudioBuffer | null = await next;
       if (mine !== turn) return;
-      next = i + 1 < parts.length ? sound(parts[i + 1]) : null; // made while this one plays
+      next = i + 1 < parts.length ? sound(parts[i + 1].text) : null; // made while this one plays
       next?.catch(() => {}); // reported when it is its turn
-      if (buf) await play(buf);
+      if (buf) await play(buf, parts[i].pause);
       if (mine !== turn) return;
     }
     speakError.value = '';

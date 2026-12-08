@@ -11,8 +11,8 @@ const vite = await createServer({ root: path.join(here, '..'), appType: 'custom'
 after(() => vite.close());
 const { said } = await vite.ssrLoadModule('/src/shell/jarvis/say.ts');
 const W = await vite.ssrLoadModule('/src/shell/jarvis/windows.ts');
-const { addStep } = await vite.ssrLoadModule('/src/panels/chat/context.ts');
-const { spoken } = await vite.ssrLoadModule('/src/shell/jarvis/spoken.ts');
+const { addStep, splitSay } = await vite.ssrLoadModule('/src/panels/chat/context.ts');
+const { spoken, PAUSE } = await vite.ssrLoadModule('/src/shell/jarvis/spoken.ts');
 const L = await vite.ssrLoadModule('/src/editor/looks.ts');
 
 test('short commands open and close windows, alone or together', () => {
@@ -58,12 +58,27 @@ test('the steps of an answer: named for a person, the same one only once in a ro
   assert.deepEqual(s, ['Reading the circuit', 'Editing the circuit', 'Simulating', 'Reading the circuit']);
 });
 
-test('what is read aloud: no markdown, units as words, sentence by sentence', () => {
-  assert.deepEqual(spoken('I changed **R2** from 68\u202fkΩ to `31.6 kΩ`. It blinks at 1.97 Hz.\n\n- LED peak: 11.4 mA\n- C1: 10 µF'),
-    ['I changed R2 from 68 kilohms to 31.6 kilohms.', 'It blinks at 1.97 hertz.', 'LED peak: 11.4 milliamps.', 'C1: 10 microfarads.']);
-  assert.deepEqual(spoken('1 V, 2 V and −3 V at ±20 %, 10–20 mH'), ['1 volt, 2 volts and minus 3 volts at plus or minus 20 percent, 10 to 20 millihenries.']);
-  assert.deepEqual(spoken('  \n- \n'), []);
-  assert.ok(spoken('word '.repeat(300)).every(s => s.length <= 301));
+const said1 = x => spoken(x).map(p => p.text);
+test('what is read aloud: no markdown, units as words, names as people say them', () => {
+  assert.deepEqual(said1('I changed **R2** from 68\u202fkΩ to `31.6 kΩ`. It blinks at 1.97 Hz.\n\n- LED peak: 11.4 mA\n- C1: 10 µF'),
+    ['I changed R2 from 68 kilohms to 31.6 kilohms.', 'It blinks at 1.97 hertz.', 'L E D peak: 11.4 milliamps.', 'C1: 10 microfarads.']);
+  assert.deepEqual(said1('From 1 V to −3 V at ±20 %'), ['From 1 volt to minus 3 volts at plus or minus 20 percent.']);
+  assert.deepEqual(said1('10–20 mH'), ['10 to 20 millihenries.']);
+  assert.deepEqual(said1('An LM317 (e.g. from TI) or a 555.'), ['An L M 3 1 7, for example from TI, or a 5 5 5.']);
+  assert.deepEqual(said1('  \n- \n'), []);
+  assert.ok(said1('word '.repeat(300)).every(s => s.length <= 301));
+});
+
+test('pauses: short between long clauses, longer after a sentence, longest after a paragraph', () => {
+  assert.deepEqual(spoken('The LED now blinks twice as fast, because I lowered the timing resistor. Yes, done.\nShall I go on?'), [
+    { text: 'The L E D now blinks twice as fast,', pause: PAUSE.clause }, { text: 'because I lowered the timing resistor.', pause: PAUSE.sentence },
+    { text: 'Yes, done.', pause: PAUSE.paragraph }, { text: 'Shall I go on?', pause: PAUSE.paragraph }]);
+});
+
+test('the spoken part of an answer is heard, not shown, also while it is being written', () => {
+  assert.deepEqual(splitSay('R2 is **31.6 kΩ**.\n\n<say>Done, it blinks faster.</say>'), { text: 'R2 is **31.6 kΩ**.', say: 'Done, it blinks faster.' });
+  for (const t of ['Done.\n<', 'Done.\n<sa', 'Done.\n<say', 'Done.\n<say>It bli']) assert.equal(splitSay(t).text, 'Done.', t);
+  assert.deepEqual(splitSay('a < b'), { text: 'a < b', say: '' });
 });
 
 const css = readFileSync(path.join(here, '../src/styles/tokens.css'), 'utf8');

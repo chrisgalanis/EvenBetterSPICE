@@ -107,6 +107,12 @@ export function promptText(circuit: string, before: ChatMessage[], question: str
   return [`<circuit>\n${circuit}\n</circuit>`, said.length ? `<conversation>\n${said.join('\n\n')}\n</conversation>` : '', question].filter(Boolean).join('\n\n');
 }
 
+/** An answer of Jarvis ends with what he says aloud, in <say>: that is heard, the rest is read. While it is being written the tag may be half there. */
+export function splitSay(text: string): { text: string; say: string } {
+  const m = /<say>([\s\S]*?)(?:<\/say>|$)/.exec(text);
+  return { text: text.replace(/<say>[\s\S]*?(?:<\/say>|$)/g, '').replace(/<(?:s(?:a(?:y)?)?)?$/, '').trimEnd(), say: m ? m[1].trim() : '' };
+}
+
 const STEPS: [string, RegExp][] = [
   ['Reading the circuit', /^(get_circuit|get_diags|screenshot|check_drawing)$/], ['Looking up parts', /^(list_parts|parts_|model_info|symbols_list|list_examples)/],
   ['Editing the circuit', /^(apply|add_|place_part|move|open_circuit|open_example)/], ['Changing parts', /^(set_param|delete)$/], ['Simulating', /^(simulate|run_analysis|tolerance|temp_sweep|run_live)$/],

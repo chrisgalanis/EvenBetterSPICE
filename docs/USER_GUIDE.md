@@ -21,7 +21,7 @@ corrects it.
   twice as fast", "use a 5 V supply".
 - **Speak**: click the microphone, talk, and stop. The words are sent when you stop talking. Esc throws them away. Your system turns
   speech into text and asks for permission the first time.
-- **Jarvis answers aloud.** The first time, click **Download** under the bar to get his voice (about 340 MB, once). The speaker button at
+- **Jarvis answers aloud.** He says the gist in a few short sentences, and the details are on the screen. The first time, click **Download** under the bar to get his voice (about 340 MB, once). The speaker button at
   the top right mutes him, and the app remembers it. He stops talking when you send a message, click the microphone or press Stop. The
   speech is made on your computer. To use another voice, put a Piper voice as [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)
   packs them (`vits-piper-*`) into the folder `voice/own` of the settings folder: the `.onnx` file, `tokens.txt` and `espeak-ng-data`.

@@ -14,6 +14,6 @@ Code that asks for a pane, a dock tab or a view mode does not need to know the l
 | `say.ts` | `said()`: short commands that are done at once without Claude. |
 | `voice.ts` | Voice input through the speech recognition of the web view. |
 | `speak.ts` | Jarvis's voice: reads answers aloud sentence by sentence unless muted, and downloads the voice. The sound comes from `src-tauri/src/speech.rs`. |
-| `spoken.ts` | `spoken()`: an answer as sentences to say, with units as words. |
+| `spoken.ts` | `spoken()`: a text as pieces to say with the pause after each, units as words and names as people say them. For Claude's answers the text is what Claude wrote for the ear in `<say>` (`splitSay()` in `../../panels/chat/context.ts`). |
 | `bar.ts` | `focusBar()`: puts the cursor in the command bar. |
 | `jarvis.css` | Its styles. |

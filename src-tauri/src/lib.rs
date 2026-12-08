@@ -267,7 +267,7 @@ pub fn run() {
             browser::open_issue_page,
             bugreport::send_report,
             chat::chat_ready, chat::chat_ask, chat::chat_stop,
-            speech::speech_status, speech::speech_install, speech::speech_cancel, speech::speech_say,
+            speech::speech_status, speech::speech_install, speech::speech_cancel, speech::speech_say, speech::speech_input_ok,
             firmware::pick_firmware, firmware::firmware_start, firmware::firmware_sync, firmware::firmware_stop,
         ])
         .run(tauri::generate_context!())
