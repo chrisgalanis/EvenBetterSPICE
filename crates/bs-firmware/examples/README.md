@@ -4,4 +4,4 @@
 
 | File | What it does |
 |---|---|
-| `speed.rs` | Prints how many times faster than real time a .bin runs. |
+| `speed.rs` | Prints how many times faster than real time a .bin or .hex runs. |

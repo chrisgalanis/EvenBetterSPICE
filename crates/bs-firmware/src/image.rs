@@ -1,5 +1,5 @@
 //! From the files a build leaves to the chip's flash contents.
-use crate::FLASH_BYTES;
+use crate::esp::FLASH_BYTES;
 
 const APP_AT: usize = 0x10000;
 const TABLE_AT: usize = 0x8000;

@@ -358,6 +358,17 @@ impl Sheet {
             }
         }
     }
+    pub fn kinds(&self) -> Vec<Kind> {
+        self.panels.borrow().iter().map(|p| p.screen.kind.clone()).collect()
+    }
+    /// The pin is SDA or SCL of a display.
+    pub fn on_i2c(&self, pin: u8) -> bool {
+        self.panels.borrow().iter().any(|p| matches!(p.screen.kind, Kind::OledI2c { sda, scl, .. } if pin == sda || pin == scl))
+    }
+    /// The pin clocks or feeds a display on SPI.
+    pub fn on_spi(&self, pin: u8) -> bool {
+        self.panels.borrow().iter().any(|p| matches!(&p.screen.kind, Kind::OledSpi(s) | Kind::Tft { spi: s, .. } if pin == s.clk || pin == s.mosi))
+    }
     /// Levels the displays put on the chip's pins: the touch interrupt, low while a finger is down.
     pub fn outputs(&self) -> Vec<(u8, bool)> {
         self.panels.borrow().iter().filter_map(|p| match &p.glass {

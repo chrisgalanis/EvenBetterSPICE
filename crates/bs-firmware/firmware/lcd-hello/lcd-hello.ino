@@ -1,7 +1,14 @@
 // Text, a character of its own and a running clock on a 16x2 HD44780 LCD (4-bit wiring, RW to GND).
 #include <LiquidCrystal.h>
 
-LiquidCrystal lcd(D0, D1, D2, D3, D4, D5);  // RS, E, D4, D5, D6, D7
+// RS, E, D4, D5, D6, D7
+#if defined(ARDUINO_ARCH_ESP32)
+LiquidCrystal lcd(D0, D1, D2, D3, D4, D5);
+#elif defined(ARDUINO_ARCH_STM32)
+LiquidCrystal lcd(PB12, PB13, PB14, PB15, PA8, PB5);
+#else
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);  // ATmega328P: PB4, PB3, PD5, PD4, PD3, PD2
+#endif
 const byte HEART[8] = { 0b00000, 0b01010, 0b11111, 0b11111, 0b01110, 0b00100, 0b00000, 0b00000 };
 
 void setup() {

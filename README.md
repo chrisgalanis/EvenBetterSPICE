@@ -332,7 +332,7 @@ The code can be written in the style of Arduino code, with `pinMode`, `digitalWr
 
 <img src="docs/readme/mcu-pins.jpg" width="100%" alt="An MCU running: named pins on the symbol coloured by state, and its code with the pin map">
 
-Click a line number in the Code tab to set a breakpoint: the whole circuit stops at that instant, and **Step**, **Continue**, **Pause** and a variables panel take you through the program, one MCU or several. It does not run compiled firmware. [docs/MCU_PERIPHERALS.md](docs/MCU_PERIPHERALS.md) lists what is emulated and what is not.
+Click a line number in the Code tab to set a breakpoint: the whole circuit stops at that instant, and **Step**, **Continue**, **Pause** and a variables panel take you through the program, one MCU or several. To run the firmware you compiled, use the Firmware tab (desktop app): ESP32-S3, ATmega328P, ATtiny85 and STM32F103. [docs/MCU_PERIPHERALS.md](docs/MCU_PERIPHERALS.md) lists what is emulated and what is not.
 
 <table>
 <tr>
@@ -592,7 +592,7 @@ Full setup, including ngspice, the command line and MCP, is in [docs/GETTING_STA
 | `crates/bs-models` | Vendor SPICE model parser and converter |
 | `crates/bs-parts` | `.bspart` standard and quick-model fitting |
 | `crates/bs-update` | Signed patches, the update check, `bs-patch` |
-| `crates/bs-firmware` | Compiled firmware on an emulated ESP32-S3 |
+| `crates/bs-firmware` | Compiled firmware on an emulated ESP32-S3, ATmega328P, ATtiny85 or STM32F103 |
 | `crates/esp32sim` | The ESP32-S3 emulator, copied from mikroverk/esp32sim |
 | `crates/bs-unzip` | Model library unpacker for the Windows setups |
 | `src-tauri` | Desktop shell, control API on 127.0.0.1:47800 |

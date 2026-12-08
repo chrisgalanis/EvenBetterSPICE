@@ -8,7 +8,8 @@ import { createServer } from 'vite';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vite = await createServer({ root: path.join(here, '..'), appType: 'custom', logLevel: 'silent', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } });
 after(() => vite.close());
-const { wiring, forChip, problems, liveMode, fullScaleVolts, storedPath, fullPath, screenProblems, brightness, touchable } = await vite.ssrLoadModule('/src/panels/firmware/wiring.ts');
+const { wiring, forChip, problems, liveMode, fullScaleVolts, storedPath, fullPath, screenProblems, brightness, touchable, canRun, chipModel, clockHz } = await vite.ssrLoadModule('/src/panels/firmware/wiring.ts');
+const { pinNames } = await vite.ssrLoadModule('/src/editor/symbols/pins.ts');
 const { rgba } = await vite.ssrLoadModule('/src/panels/firmware/picture.ts');
 const { screenRect, glassOf, pointOn } = await vite.ssrLoadModule('/src/state/screens.ts');
 const { buildTopology } = await vite.ssrLoadModule('/src/engine/topology.ts');
@@ -66,6 +67,24 @@ test('says which wire is wrong', () => {
   assert.deepEqual(problems(sheet({ LS1: { b: 'X' } }), [], fine), ['No speaker between the outputs of U3.']);
   assert.deepEqual(problems(sheet({ U3: { SD: '' } }), [], fine), ['U3 SD is open, so the amplifier stays off.']);
   assert.deepEqual(problems(sheet(), [], { mic: 0, amp: 1, sd: 0 }), ['U2 has no supply (0.0 V).', 'U3 has no supply (1.0 V).']);
+});
+
+test('pads, supply and clock of the AVRs and the STM32', () => {
+  const chip = (variant, p = {}) => {
+    const part = { id: 'U1', type: 'mcu', variant, p, pins: [] }, n = pinNames('mcu', variant, p);
+    part.pins = n.map((_, k) => [4 * k, 0]);
+    const doc = { bsc: 1, name: 't', sim: {}, probes: [], parts: [part], wires: [], labels: [], symbols: {} };
+    const w = wiring(doc, buildTopology(doc), 'U1');
+    return { part, gpio: Object.fromEntries(w.pads.map(x => [x.name, x.gpio])), rails: [n[w.vdd], n[w.gnd]], count: w.pads.length };
+  };
+  const mega = chip('atmega328p_tqfp32'), tiny = chip('attiny85_dip8', { fclk: 1e6 }), stm = chip('stm32f103c8_lqfp48');
+  const { PB0, PB7, PC0, PC6, PD0, PD7, ADC7, AREF } = mega.gpio;
+  assert.deepEqual([PB0, PB7, PC0, PC6, PD0, PD7, ADC7, AREF, mega.count], [0, 7, 8, 14, 16, 23, 25, 26, 26]);
+  assert.deepEqual(tiny.gpio, { PB0: 0, PB1: 1, PB2: 2, PB3: 3, PB4: 4, PB5: 5 });
+  assert.deepEqual([stm.gpio.PA0, stm.gpio.PB0, stm.gpio.PC13, stm.gpio.PD1, stm.gpio.NRST, stm.count], [0, 16, 45, 49, 50, 38]);
+  assert.deepEqual([mega.rails, tiny.rails, stm.rails], [['VCC_4', 'GND_3'], ['VCC', 'GND'], ['VDD_1', 'VSSA']]);
+  assert.deepEqual([mega, tiny, stm].map(c => [chipModel(c.part), clockHz(c.part)]), [['atmega328p', 16e6], ['attiny85', 1e6], ['stm32f103', null]]);
+  assert.equal(canRun({ id: 'U2', type: 'mcu', variant: 'generic', p: {}, pins: [] }), false);
 });
 
 const lit = { vdd: 3.3, led: 3.3, contrast: null };

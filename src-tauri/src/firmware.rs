@@ -4,7 +4,7 @@
 //! voltages and the microphone's sound and answers with the pin modes, the serial text and the sound for the speaker.
 //! One chip runs at a time. Without a sync for a while (a hidden window, a reloaded page) the chip stands still.
 use base64::Engine;
-use bs_firmware::{Chip, Picture, Wiring};
+use bs_firmware::{Chip, Model, Picture, Wiring};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -60,34 +60,39 @@ pub async fn pick_firmware<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Resul
     if let Some(t) = crate::testdialog::take("firmware", "Choose firmware", None) {
         return Ok(t.map(|p| p.to_string_lossy().into_owned()));
     }
-    let Some(f) = app.dialog().file().set_title("Choose firmware").add_filter("ESP32 firmware", &["bin"]).blocking_pick_file() else { return Ok(None) };
+    let Some(f) = app.dialog().file().set_title("Choose firmware").add_filter("Compiled firmware", &["bin", "hex"]).blocking_pick_file() else { return Ok(None) };
     let p = f.into_path().map_err(|e| format!("The chosen file is not a local path ({e})."))?;
     Ok(Some(p.to_string_lossy().into_owned()))
 }
 
-/// `firmware_start({path, wiring}) -> run`: flash the file and power the chip. Ends the one that was running.
+/// `firmware_start({path, model, hz, wiring}) -> run`: flash the file and power the chip. Ends the one that was running. `hz`: the
+/// clock of an AVR.
 #[tauri::command]
-pub async fn firmware_start<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String, wiring: Wiring) -> Result<u64, String> {
+pub async fn firmware_start<R: tauri::Runtime>(app: tauri::AppHandle<R>, path: String, model: Model, hz: Option<f64>, wiring: Wiring) -> Result<u64, String> {
     tauri::async_runtime::spawn_blocking(move || {
         use tauri::Manager;
-        start(&app.state::<FirmwareState>(), Path::new(&path), wiring)
+        start(&app.state::<FirmwareState>(), Path::new(&path), model, hz, wiring)
     })
     .await
     .map_err(|e| format!("The firmware could not start ({e})."))?
 }
 
-fn start(state: &FirmwareState, path: &Path, wiring: Wiring) -> Result<u64, String> {
+fn start(state: &FirmwareState, path: &Path, model: Model, hz: Option<f64>, wiring: Wiring) -> Result<u64, String> {
     // a path from script: only the kind of file the dialog offers, not any file on the disk
-    if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("bin")) {
-        return Err("Choose the .bin file your build made.".into());
+    let hex = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("hex"));
+    if !hex && !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("bin")) {
+        return Err("Choose the .hex or .bin file your build made.".into());
+    }
+    if hex && model == Model::Esp32s3 {
+        return Err("An ESP32-S3 build makes a .bin file. Choose that one.".into());
     }
     let file = std::fs::read(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
-    let (boot, table) = companions(path);
+    let (boot, table) = if model == Model::Esp32s3 { companions(path) } else { (None, None) };
     let (send, inbox) = channel::<Msg>();
     let (ready, started) = channel();
     std::thread::Builder::new()
         .name("bs-firmware".into())
-        .spawn(move || match Chip::new(&file, boot, table) {
+        .spawn(move || match if model == Model::Esp32s3 { Chip::new(&file, boot, table) } else { Chip::load(model, &file, hz) } {
             Ok(mut chip) => {
                 chip.set_wiring(wiring);
                 let _ = ready.send(Ok(()));
@@ -223,7 +228,7 @@ mod tests {
         let state = FirmwareState::default();
         let bin = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/bs-firmware/firmware/push-to-talk/push-to-talk.bin");
         let wiring = Wiring { pins: vec![2, 3], ..Default::default() };
-        let run = start(&state, &bin, wiring).unwrap();
+        let run = start(&state, &bin, Model::Esp32s3, None, wiring).unwrap();
         let (t0, mut said, mut last) = (Instant::now(), String::new(), Value::Null);
         while !said.contains("ready") && t0.elapsed() < Duration::from_secs(20) {
             last = sync(&state, run, Input::default()).unwrap();
@@ -235,7 +240,7 @@ mod tests {
         assert_eq!(last["pins"]["2"], json!({ "mode": "in", "pull": 1 }));
         assert_eq!(last["pins"]["3"], json!({ "mode": "out", "high": false }));
         // a second start ends the first
-        let next = start(&state, &bin, Wiring::default()).unwrap();
+        let next = start(&state, &bin, Model::Esp32s3, None, Wiring::default()).unwrap();
         assert!(sync(&state, run, Input::default()).is_err());
         assert!(sync(&state, next, Input::default()).is_ok());
         *state.job() = None;
@@ -249,8 +254,8 @@ mod tests {
         let wiring = json!({ "pins": [44], "mic": null, "amp": null, "screens": [{
             "id": "DS1", "kind": "tft", "spi": { "clk": 7, "mosi": 9, "dc": 3, "cs": 4, "reset": 2 },
             "touch": { "clk": 7, "mosi": 9, "miso": 8, "cs": 1, "irq": 44 } }] });
-        let run = start(&state, &bin, serde_json::from_value(wiring).unwrap()).unwrap();
-        let mut go = |input: Value, until: &str| {
+        let run = start(&state, &bin, Model::Esp32s3, None, serde_json::from_value(wiring).unwrap()).unwrap();
+        let go = |input: Value, until: &str| {
             let (t0, mut said, mut seen) = (Instant::now(), String::new(), Value::Null);
             let mut input: Input = serde_json::from_value(input).unwrap();
             while !said.contains(until) && t0.elapsed() < Duration::from_secs(20) {
@@ -275,7 +280,29 @@ mod tests {
     #[test]
     fn only_firmware_files() {
         let state = FirmwareState::default();
-        assert!(start(&state, Path::new("/etc/hosts"), Wiring::default()).unwrap_err().contains(".bin"));
-        assert!(start(&state, Path::new("/nowhere/x.bin"), Wiring::default()).unwrap_err().contains("Cannot read"));
+        let no = |path: &str, model| start(&state, Path::new(path), model, None, Wiring::default()).unwrap_err();
+        assert!(no("/etc/hosts", Model::Esp32s3).contains(".bin"));
+        assert!(no("/nowhere/x.bin", Model::Esp32s3).contains("Cannot read"));
+        assert!(no("/nowhere/x.hex", Model::Esp32s3).contains("makes a .bin file"));
+        assert!(no("/nowhere/x.hex", Model::Atmega328p).contains("Cannot read"));
+    }
+
+    #[test]
+    fn runs_the_other_chips_at_their_clock() {
+        let state = FirmwareState::default();
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/bs-firmware/firmware/knob-lamp");
+        // the sketch for 16 MHz makes 490 Hz PWM, and half of that on a chip with an 8 MHz clock
+        for (model, file, hz, lamp, want) in [("stm32f103", "stm32f103", None, "8", 1000.0), ("atmega328p", "atmega328p", None, "1", 490.2), ("atmega328p", "atmega328p", Some(8e6), "1", 245.1)] {
+            let wiring = Wiring { pins: vec![0, 1, 8], ..Default::default() };
+            let model: Model = serde_json::from_value(json!(model)).unwrap();
+            let run = start(&state, &dir.join(format!("knob-lamp-{file}.hex")), model, hz, wiring).unwrap();
+            let (t0, mut got) = (Instant::now(), Value::Null);
+            while got["hz"].is_null() && t0.elapsed() < Duration::from_secs(10) {
+                let input: Input = serde_json::from_value(json!({ "seen": 1_000_000_000, "vdd": 5.0, "volts": [[0, 2.5], [8, 2.5]] })).unwrap();
+                got = sync(&state, run, input).unwrap()["pins"][lamp].clone();
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!((got["hz"].as_f64().unwrap() / want - 1.0).abs() < 0.01 && (got["duty"].as_f64().unwrap() - 0.5).abs() < 0.01, "{got}");
+        }
     }
 }

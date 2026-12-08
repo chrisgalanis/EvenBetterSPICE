@@ -8,7 +8,7 @@ import { tauriInvoke } from '@/agent/desktop';
 import { Audio, type Source } from './audio';
 import { paint, type Picture } from './picture';
 import { liveScreens, screenClock } from '@/state/screens';
-import { brightness, forChip, fullPath, fullScaleVolts, liveMode, problems, screenProblems, storedPath, touchable, wiring, type PinMode, type Route, type ScreenLive, type Wired } from './wiring';
+import { brightness, chipModel, clockHz, forChip, fullPath, fullScaleVolts, liveMode, problems, screenProblems, storedPath, touchable, wiring, type PinMode, type Route, type ScreenLive, type Wired } from './wiring';
 
 interface Report {
   time: number; seq: number; pins: Record<string, PinMode>; usb: string; uart0: string; i2s: Route[]; rate: number; sound: number[];
@@ -50,7 +50,7 @@ export async function start(id: string) {
   if (starting.peek()) return;
   stop();
   const part = C.partById(id), w = wiring(C.doc.peek(), C.topology.peek(), id), file = String(part?.p?.firmware ?? '');
-  if (!w || !file) return;
+  if (!part || !w || !file) return;
   starting.value = true;
   error.value = '';
   serial.value = { usb: '', uart0: '' };
@@ -58,7 +58,7 @@ export async function start(id: string) {
   const audio = new Audio(), tab = C.activeDoc.peek(), key = S.enginePartId(id);
   audio.setVolume(volume.peek());
   try {
-    const run = await tauriInvoke<number>('firmware_start', { path: fullPath(file, C.filePath.peek()), wiring: forChip(w) });
+    const run = await tauriInvoke<number>('firmware_start', { path: fullPath(file, C.filePath.peek()), model: chipModel(part), hz: clockHz(part), wiring: forChip(w) });
     now = { run, id, key, tab, audio, typed: '', typedUart0: false, reset: false, pads: w.pads, fingers: [] };
     active.value = id;
     if (w.mic) void listen(now);
