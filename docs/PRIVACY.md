@@ -23,6 +23,10 @@ The only thing the desktop app sends by itself is the **update check**.
 - **Help > BetterSPICE website** and **Help > Report a problem > Open the issue page** open your own web browser on the
   project's website or its GitHub issue page. Nothing is sent until you press Submit there.
 - **Help > Report a problem > Send** sends a bug report you wrote, only when you press Send (see Report a problem below).
+- **The Chat tab** sends your question, the chat so far and the open sheet (its name and description, parts, values, program code of
+  selected parts, nets, live readings and diagnostics) to Claude, only when you press Ask or a ready-made question. It goes through the
+  Claude Code installed on your computer, under your own Claude account and Anthropic's terms. BetterSPICE holds no
+  key and does not save the chat.
 - **Help > Suggest a feature > Send** sends a suggestion you wrote, with up to 3 pictures you chose, only when you press Send (see Suggest a feature).
 
 Everything else stays on your PC: circuits, settings, the model library, the log (`betterspice.log` in the settings

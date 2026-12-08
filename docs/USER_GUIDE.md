@@ -17,7 +17,7 @@ https://bspicesim.com/try.html), the full manual online (https://bspicesim.com/m
 | Canvas | the schematic. While it runs, wire colour shows voltage and moving dots show current (see *Live look* in section 3). Hover a part for a V / I / P readout |
 | Inspector (right) | the selected part: live V / I / P, model, main parameters in groups with headings (editable while it runs, with a reset button beside a changed value), **Assign model…**, **Quick model from datasheet** (not for resistors and capacitors), **All N parameters**, **Add to scope**, **Delete**. Programmable `ctrl` blocks and `mcu` parts get a **Code** tab. A ground gets its **Ground name** |
 | Measurements (right) | every part's value, V, I and P, live |
-| Dock (bottom) | Scope, Bode, FFT, Logic, Console, Diagnostics, Activity, Modules (the pins of the modules on the sheet, Alt+8) |
+| Dock (bottom) | Scope, Bode, FFT, Logic, Console, Diagnostics, Activity, Modules (the pins of the modules on the sheet, Alt+8), Chat (ask Claude about the selected parts, Alt+9, desktop app) |
 | Status bar | engine and its state (`Live MNA · WASM · running`, `native` in place of `WASM` for a circuit of 100 parts or more in the desktop app, `JS` for the fallback, then `· paused` or `· halted`, and `Live MNA · idle` on an empty sheet), ngspice state, step, cost per step, node count, frame rate, how many threads parameter steps and tolerance runs may use and how many the last run used ("Steps and tolerance 16 threads", "Last run 1 thread (a transient goes step by step)"), diagnostics count (red with errors, amber with warnings only). In a narrow window the optional readouts shrink and then hide, so the diagnostics count and the **F1** badge are never covered or cut |
 
 The window needs at least 1024 x 640 pixels, so it fits a 1366 x 768 laptop screen. It is laid out for 1440 x 900 and
@@ -1281,7 +1281,14 @@ The full reference is MCU_PERIPHERALS.md.
 
 ## 11. Working with an AI agent
 
-Connect Claude Code through MCP ([GETTING_STARTED.md](GETTING_STARTED.md#7-connect-claude-code-mcp)). The agent
+**Ask about your circuit: the Chat tab** (Alt+9, desktop app). Select parts, wires or labels on the schematic and ask why
+they are connected the way they are, or click one of the ready-made questions. With nothing selected the question is about the whole
+circuit. Claude gets the parts with their pins, nets, values and live readings, and answers in the tab. It only
+explains: it can't change the circuit. The chat runs through [Claude Code](https://claude.com/claude-code) on your
+computer and uses its sign-in, so install it and sign in once. The conversation is gone when you close the app. Answers
+can be wrong, so check them against the datasheet.
+
+**Let an agent work in the app.** Connect Claude Code through MCP ([GETTING_STARTED.md](GETTING_STARTED.md#7-connect-claude-code-mcp)). The agent
 edits the same document you see, with the same operations as your own clicks.
 
 - The top bar reads **Following AI: <name> · <what it is doing>**, and its labelled cursor moves to each part it

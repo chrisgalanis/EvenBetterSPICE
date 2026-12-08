@@ -114,6 +114,7 @@ export const RULES: Rule[] = [
   { sel: '.scope .console, .scope .con-wrap', to: 'scope#Console', what: 'console' },
   { sel: '.scope .diag-list, .scope .diag-row', to: '@diagrow', what: 'a diagnostic: its row in the code list' },
   { sel: '.scope .act-list, .scope .act-row', to: 'scope#Activity', what: 'activity' },
+  { sel: '.scope .chat', to: 'scope#Chat', what: 'chat with Claude' },
   { sel: '.scope .modpins .mp-tabs button:not(.on), .scope .modpins .mp-tabs .on', to: '@modtab', what: 'module pins / monitor tab' },
   { sel: '.scope .modpins', to: 'sheets#The module pin window', what: 'module pin window' },
   { sel: '.scope .bode-body, .scope .bode', to: 'scope#Bode tab', what: 'Bode' },

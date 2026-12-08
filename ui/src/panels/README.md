@@ -14,6 +14,7 @@ The docked tools and dialogs of the app, one subfolder each. `shell/App.tsx` mou
 |---|---|
 | `activity/` | The Activity panel. |
 | `analysis/` | The Analysis view: Simulate, plots, analyses, setup, tolerance, noise. |
+| `chat/` | The Chat panel: ask Claude about the selected parts (desktop app). |
 | `console/` | The Console panel. |
 | `diagnostics/` | The Diagnostics panel. |
 | `examples/` | The Examples menu and dialog. |

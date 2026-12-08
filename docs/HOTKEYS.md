@@ -100,6 +100,7 @@ Scopes: **shell** keys work everywhere outside text fields; **editor** keys are 
 | `Alt+6` | Diagnostics | shell | View |
 | `Alt+7` | Activity | shell | View |
 | `Alt+8` | Modules | shell | View |
+| `Alt+9` | Chat with Claude about the selected parts | shell | View |
 | `Alt+A` | Pulse source | shell | Place |
 | `Alt+C` | Circle | shell | Place |
 | `Alt+E` | Energy view | shell | View |

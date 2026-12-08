@@ -234,6 +234,7 @@ export function registerCoreCommands() {
     // Alt+1 ... 7 follow the dock tabs left to right: Scope, Bode, FFT, Logic, Console, Diagnostics, Activity
     { id: 'view.diagnostics', label: 'Diagnostics', hotkey: 'Alt+6', menuPath: 'View/Diagnostics', group: 2, run: () => { toDock(); dockExtra.value = 'diagnostics'; } },
     { id: 'view.activity', label: 'Activity', hotkey: 'Alt+7', menuPath: 'View/Activity', group: 2, run: () => { toDock(); dockExtra.value = 'activity'; } },
+    { id: 'view.chat', label: 'Chat with Claude about the selected parts', hotkey: 'Alt+9', menuPath: 'View/Chat', group: 2, enabled: isDesktop, disabledHint: 'The chat needs the desktop app.', run: () => { toDock(); dockExtra.value = 'chat'; } },
     { id: 'view.followAI', label: 'Follow AI', hotkey: 'Ctrl+Shift+F', menuPath: 'View/Follow AI', group: 3, run: () => { followAI.value = !followAI.value; }, checked: () => followAI.value },
     ...THEMES.map(t => ({ id: `view.theme.${t.id}`, label: `Theme: ${t.label} (${t.note})`, menuPath: `View/Theme/${t.label}`, group: 3, run: () => pickTheme(t.id), checked: () => themeId.value === t.id })),
     { id: 'view.theme', label: 'Next theme (Dark, Graphite, Slate, Gray, Light)', hotkey: 'Ctrl+Shift+L', menuPath: 'View/Theme/Next theme', group: 3, run: nextTheme },

@@ -22,6 +22,7 @@
 //!   (events `app://recent`, `app://open-files`, `app://save-and-close`); window state and single instance
 //! - `agent_reply`, `agent_emit`, `agent_info`: the in-webview side of the control API (see agent_api.rs)
 //! - `browser_open`: View > Open in browser (browser.rs: `--browser` serves this UI to a browser on 127.0.0.1:47810)
+//! - `chat_ready() -> bool`, `chat_ask({ id, prompt }) -> text`, `chat_stop({ id })`: the Chat tab (chat.rs; event `chat://text` `{ id, text }`)
 //! - `open_website() -> url`: Help > BetterSPICE website, https://bspicesim.com in the default browser (browser.rs)
 
 /// `eprintln!` plus a line in `%APPDATA%/BetterSPICE/betterspice.log`: the release app has no console (windows
@@ -34,6 +35,7 @@ mod accurate;
 mod agent_api;
 mod bugreport; // 1.0.0: Help > Report a problem > Send
 mod browser; // 0.8.2: the app in a web browser (betterspice --browser, View > Open in browser)
+mod chat; // the Chat tab: Claude through the user's own Claude Code
 mod commands;
 mod desktop;
 mod hotkeys; // 0.7.1: keys another program holds as a global hotkey (Keyboard shortcuts marks them)
@@ -150,6 +152,7 @@ pub fn run() {
         .manage(watcher::WatchState::default())
         .manage(desktop::DesktopState::default())
         .manage(update::UpdateState::default())
+        .manage(chat::ChatState::default())
         .register_asynchronous_uri_scheme_protocol("bslive", |_ctx, request, responder| live_native::handle(request, responder))
         .setup(move |app| {
             // Everything here runs on the main thread before the event loop starts, i.e. before the window can paint.
@@ -259,6 +262,7 @@ pub fn run() {
             browser::open_website,
             browser::open_issue_page,
             bugreport::send_report,
+            chat::chat_ready, chat::chat_ask, chat::chat_stop,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|e| {

@@ -341,6 +341,9 @@ ${tbl(['Part of the bar', 'What it does'], [
 <p>Text goes out only once the live simulation has started (press Play first, otherwise an error line follows the arrow line), and the bridge must be powered (VCC above 2.5 V). A line that reaches the bridge with the wrong baud rate arrives garbled and raises <code>W_UART</code> (${ref('diagnostics')}).</p>
 <h3>Activity</h3>
 <p>The Activity tab (${k('Alt+7')}) lists every edit and run, by you or by an AI agent: the time, the author (<b>you</b>, or the agent's name in violet), what happened and the parts. It includes undo and redo, opening, importing and exporting, runs such as <i>"Ran transient in 42 ms"</i>, reloads from disk and take-overs. Click a row to highlight its parts and zoom to them. It keeps the last 2000 entries. ${m('Tools', 'Clear activity log')} (${k('Ctrl+Alt+L')}) empties it.</p>
+<h3>Chat</h3>
+<p>The Chat tab (${k('Alt+9')}, desktop app) answers questions about your circuit. Select parts, wires or labels on the schematic, then type a question or click a ready-made one such as <i>"Why are these connected like this?"</i>. With nothing selected the question is about the whole circuit. Claude gets the parts with their pins, nets, values and live readings. It only explains and can't change the circuit. <b>Stop</b> ends an answer, and <b>Clear chat</b> starts over.</p>
+<p>The chat runs through Claude Code on your computer and uses its sign-in: install it from claude.com/claude-code and sign in once. Your question and the open sheet are sent to Claude when you ask. Answers can be wrong, so check them against the datasheet.</p>
 
 `;
 
