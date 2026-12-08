@@ -13,8 +13,31 @@ const XIAO_S3: Record<string, number> = {
 /** The model's own pin names: a drawn symbol may shorten them (OUT+ as +). */
 const names = (p: BscPart) => { const n = pinNames(p.type, p.variant, p.p); return p.pins.map((_, i) => String(n[i] ?? '')); };
 
-/** The emulator has this part's chip. */
-export const canRun = (p: BscPart) => p.type === 'mcu' && /ESP32-?S3/i.test(String(p.p?.model ?? ''));
+export type Model = 'esp32s3' | 'atmega328p' | 'attiny85' | 'stm32f103';
+/** The emulated chip for this part, by its model or its variant. */
+export function chipModel(p: BscPart): Model | null {
+  if (p.type !== 'mcu') return null;
+  const s = `${p.p?.model ?? ''} ${p.variant ?? ''}`;
+  return /ESP32-?S3/i.test(s) ? 'esp32s3' : /ATmega328/i.test(s) ? 'atmega328p' : /ATtiny85/i.test(s) ? 'attiny85' : /STM32F103/i.test(s) ? 'stm32f103' : null;
+}
+export const canRun = (p: BscPart) => chipModel(p) !== null;
+
+/** Clocks to choose from in MHz: the fuses of an AVR are not in the firmware file. The first is what an Arduino build expects. */
+export const CLOCKS: Partial<Record<Model, number[]>> = { atmega328p: [16, 8, 20, 12, 1], attiny85: [8, 1, 16, 16.5, 20] };
+export function clockHz(p: BscPart): number | null {
+  const m = chipModel(p), list = m && CLOCKS[m], f = Number(p.p?.fclk);
+  return list ? (f >= 1e3 && f <= 40e6 ? f : list[0] * 1e6) : null;
+}
+
+/** Pin number in `bs-firmware` (src/avr.rs, src/stm32.rs) of a pad of the AVRs and the STM32: 16 or 8 to a port. */
+function portPin(model: Model, name: string): number {
+  const port = /^P([A-D])(\d+)$/i.exec(name), k = port ? port[1].toUpperCase().charCodeAt(0) - 65 : 0, n = Number(port?.[2]);
+  if (model === 'stm32f103') return port ? (n < 16 ? 16 * k + n : NaN) : /^NRST$/i.test(name) ? 50 : NaN;
+  if (port) return k > 0 && n < 8 ? 8 * (k - 1) + n : NaN;
+  return { ADC6: 24, ADC7: 25, AREF: 26 }[name.toUpperCase()] ?? NaN;
+}
+/** A supply or ground pin as the live model takes it: the first of several, `VCC_4` counts as `VCC`. */
+const railPin = (own: string[], re: RegExp) => own.findIndex(n => re.test(n.replace(/_\d+$/, '')));
 
 export interface Pad { pin: number; name: string; gpio: number }
 export interface MicPart { id: string; pins: { vdd: number; gnd: number }; wires: { bclk: number | null; ws: number | null; data: number | null }; right: boolean }
@@ -58,16 +81,16 @@ export function wiring(doc: BscDoc, topo: Topology, id: string): Wired | null {
   const u = doc.parts.findIndex(p => p.id === id);
   if (u < 0 || !canRun(doc.parts[u])) return null;
   const own = names(doc.parts[u]), nets = topo.pinNets[u] ?? [];
-  const xiao = /XIAO/i.test(String(doc.parts[u].p?.model ?? ''));
+  const model = chipModel(doc.parts[u])!, xiao = /XIAO/i.test(String(doc.parts[u].p?.model ?? ''));
   const pads: Pad[] = [];
   own.forEach((name, pin) => {
-    const gpio = (xiao ? XIAO_S3[name] : undefined) ?? Number(/^(?:GP)?IO(\d+)$/i.exec(name)?.[1] ?? NaN);
-    if (gpio >= 0 && gpio < 49) pads.push({ pin, name, gpio });
+    const gpio = model !== 'esp32s3' ? portPin(model, name) : (xiao ? XIAO_S3[name] : undefined) ?? Number(/^(?:GP)?IO(\d+)$/i.exec(name)?.[1] ?? NaN);
+    if (gpio >= 0 && gpio < (model === 'esp32s3' ? 49 : 51)) pads.push({ pin, name, gpio });
   });
   const open = new Set(topo.openPins.map(o => `${o.part}:${o.pin}`));
   const padOn = (net: number | undefined) => (net === undefined ? null : pads.find(p => nets[p.pin] === net && !open.has(`${id}:${p.pin}`))?.gpio ?? null);
 
-  const out: Wired = { pads, vdd: own.findIndex(n => /^(3V3|VDD|VCC)$/i.test(n)), gnd: own.findIndex(n => /^(GND|VSS)$/i.test(n)), mic: null, amp: null, screens: [] };
+  const out: Wired = { pads, vdd: railPin(own, /^(3V3|VDD|VCC)$/i), gnd: railPin(own, /^(GND|VSSA?)$/i), mic: null, amp: null, screens: [] };
   doc.parts.forEach((p, i) => {
     const kind = screenKind(p);
     if (kind) {

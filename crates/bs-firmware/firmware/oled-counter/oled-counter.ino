@@ -1,14 +1,25 @@
 // A counter on an SSD1306 OLED (128x64, I2C). The button adds ten.
 #include <Adafruit_SSD1306.h>
 
-const int BUTTON = D1;  // to GND, internal pull-up
+// button to GND, internal pull-up
+#if defined(ARDUINO_ARCH_ESP32)
+const int BUTTON = D1;
+#elif defined(ARDUINO_ARCH_STM32)
+const int BUTTON = PA1;  // SDA PB7, SCL PB6
+#else
+const int BUTTON = 2;  // ATmega328P: PD2, SDA PC4, SCL PC5
+#endif
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 int count = 0;
 
 void setup() {
   Serial.begin(115200);
   pinMode(BUTTON, INPUT_PULLUP);
+#if defined(ARDUINO_ARCH_ESP32)
   Wire.begin(D4, D5);  // SDA, SCL
+#else
+  Wire.begin();
+#endif
   Wire.beginTransmission(0x3C);
   if (Wire.endTransmission() != 0 || !oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     Serial.println("no display at 0x3C");

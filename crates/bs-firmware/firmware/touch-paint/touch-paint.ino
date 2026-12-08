@@ -2,7 +2,13 @@
 #include <Adafruit_ILI9341.h>
 #include <XPT2046_Touchscreen.h>
 
+#if defined(ARDUINO_ARCH_ESP32)
 const int TFT_CS = D3, TFT_DC = D2, TFT_RST = D1, TOUCH_CS = D0, TOUCH_IRQ = D7;  // SCK D8, MISO D9, MOSI D10
+#elif defined(ARDUINO_ARCH_STM32)
+const int TFT_CS = PA4, TFT_DC = PA3, TFT_RST = PA2, TOUCH_CS = PB0, TOUCH_IRQ = PB1;  // SCK PA5, MISO PA6, MOSI PA7
+#else
+const int TFT_CS = 10, TFT_DC = 9, TFT_RST = 8, TOUCH_CS = 7, TOUCH_IRQ = 2;  // ATmega328P: PB2, PB1, PB0, PD7, PD2, SCK PB5, MISO PB4, MOSI PB3
+#endif
 const uint16_t COLOURS[] = { ILI9341_RED, ILI9341_GREEN, ILI9341_BLUE, ILI9341_WHITE };
 Adafruit_ILI9341 tft(TFT_CS, TFT_DC, TFT_RST);
 XPT2046_Touchscreen touch(TOUCH_CS, TOUCH_IRQ);
@@ -29,5 +35,8 @@ void loop() {
   int x = constrain(map(p.x, 200, 3700, 0, 319), 0, 319), y = constrain(map(p.y, 240, 3800, 0, 239), 0, 239);
   if (x < 40) colour = COLOURS[y / 60];
   else tft.fillCircle(max(x, 44), y, 4, colour);
-  Serial.printf("touch %d %d\n", x, y);
+  Serial.print("touch ");
+  Serial.print(x);
+  Serial.print(' ');
+  Serial.println(y);
 }
