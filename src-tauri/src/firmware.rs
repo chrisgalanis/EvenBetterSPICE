@@ -3,7 +3,8 @@
 //! The page owns the circuit, so it carries everything between the two: every few milliseconds `firmware_sync` takes the pin
 //! voltages and the microphone's sound and answers with the pin modes, the serial text and the sound for the speaker.
 //! One chip runs at a time. Without a sync for a while (a hidden window, a reloaded page) the chip stands still.
-use bs_firmware::{Chip, Wiring};
+use base64::Engine;
+use bs_firmware::{Chip, Picture, Wiring};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -145,6 +146,10 @@ pub struct Input {
     text: String,
     text_uart0: bool,
     reset: bool,
+    /// send the displays' new pictures
+    screens: bool,
+    /// (display, the finger's place on its picture or null when it is lifted)
+    touch: Vec<(String, Option<(u16, u16)>)>,
 }
 
 /// `firmware_sync({run, input}) -> report`: hand over what the circuit and the microphone did, get what the chip did.
@@ -160,6 +165,13 @@ fn sync(state: &FirmwareState, run: u64, input: Input) -> Result<Value, String> 
     send.send((input, reply)).map_err(|_| gone())?;
     drop(send);
     answer.recv().map_err(|_| "The emulator stopped: this firmware does something it cannot run.".to_string())?
+}
+
+/// Pixels go as base64: a list of 76,800 numbers takes the page several times longer to read.
+fn picture(p: &Picture) -> Value {
+    let Picture::Pixels { w, h, turn, rgb565 } = p else { return json!(p) };
+    let bytes: Vec<u8> = rgb565.iter().flat_map(|c| c.to_le_bytes()).collect();
+    json!({ "pixels": { "w": w, "h": h, "turn": turn, "rgb565": base64::engine::general_purpose::STANDARD.encode(bytes) } })
 }
 
 fn exchange(chip: &mut Chip, input: Input, slow: bool) -> Result<Value, String> {
@@ -181,8 +193,13 @@ fn exchange(chip: &mut Chip, input: Input, slow: bool) -> Result<Value, String> 
     if !input.text.is_empty() {
         chip.type_text(input.text_uart0, &input.text);
     }
+    for (id, at) in input.touch {
+        chip.touch(&id, at);
+    }
+    let screens: Vec<Value> = if input.screens { chip.pictures().iter().map(|(id, p)| json!([id, picture(p)])).collect() } else { Vec::new() };
     let r = chip.take();
     Ok(json!({
+        "i2c": r.i2c, "lostSpi": r.lost_spi, "screens": screens,
         "time": r.time, "seq": r.seq, "pins": r.pins, "usb": r.usb, "uart0": r.uart0, "i2s": r.i2s, "rate": r.sound.rate,
         "sound": r.sound.samples, "resets": r.resets, "fault": r.fault, "powered": chip.powered(), "slow": slow,
     }))
@@ -223,6 +240,36 @@ mod tests {
         assert!(sync(&state, next, Input::default()).is_ok());
         *state.job() = None;
         assert!(sync(&state, next, Input::default()).is_err());
+    }
+
+    #[test]
+    fn sends_the_picture_and_takes_the_finger() {
+        let state = FirmwareState::default();
+        let bin = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/bs-firmware/firmware/touch-paint/touch-paint.bin");
+        let wiring = json!({ "pins": [44], "mic": null, "amp": null, "screens": [{
+            "id": "DS1", "kind": "tft", "spi": { "clk": 7, "mosi": 9, "dc": 3, "cs": 4, "reset": 2 },
+            "touch": { "clk": 7, "mosi": 9, "miso": 8, "cs": 1, "irq": 44 } }] });
+        let run = start(&state, &bin, serde_json::from_value(wiring).unwrap()).unwrap();
+        let mut go = |input: Value, until: &str| {
+            let (t0, mut said, mut seen) = (Instant::now(), String::new(), Value::Null);
+            let mut input: Input = serde_json::from_value(input).unwrap();
+            while !said.contains(until) && t0.elapsed() < Duration::from_secs(20) {
+                let r = sync(&state, run, std::mem::take(&mut input)).unwrap();
+                input.screens = true;
+                said += r["usb"].as_str().unwrap();
+                if let Some(s) = r["screens"].as_array().and_then(|s| s.last()) {
+                    seen = s.clone();
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(said.contains(until), "{said}");
+            seen
+        };
+        let seen = go(json!({}), "ready: touch");
+        assert_eq!((&seen[0], &seen[1]["pixels"]["w"], &seen[1]["pixels"]["h"]), (&json!("DS1"), &json!(320), &json!(240)));
+        assert_eq!(seen[1]["pixels"]["rgb565"].as_str().unwrap().len(), 204_800);
+        // one less than sent: the touch chip's 12 bit readings round down in the sketch
+        go(json!({ "touch": [["DS1", [200, 150]]] }), "touch 199 149");
     }
 
     #[test]

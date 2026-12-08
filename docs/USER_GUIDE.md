@@ -1288,12 +1288,17 @@ builds work, as a merged .bin or as the app alone.
 - Sound: an I2S microphone (such as the INMP441) hears your computer's microphone, a test tone or nothing. A speaker on an I2S
   amplifier (MAX98357A) plays on your computer, with the gain set by the GAIN pin and clipping at the supply.
   This works only when the firmware's pins are the ones on the schematic. If they are not, the tab names the wire.
+- Displays: the picture shows on the schematic and larger in the tab. These work: the SSD1306 OLED (I2C or SPI), the ILI9341 TFT
+  and the 16x2 character LCD. Place a **MSP2807** from the parts library for a touch screen, then touch it with the mouse.
+  To select that part, click beside its picture.
 - The serial monitor shows USB and UART0 and sends text to the firmware.
 - The chip runs at real time, the live circuit usually slower. A capacitor on a button therefore settles late.
-- Not yet: displays, Wi-Fi, Bluetooth, the right channel of a stereo output, and other microcontrollers. The clock and data wires of I2S and
+- Long calculations take longer than on the real chip. Delays, timers and buses keep their speed.
+- Not yet: e-paper, LCDs on an I2C backpack, capacitive touch, Wi-Fi, Bluetooth, the right channel of a stereo output, and other microcontrollers. The clock and data wires of I2S and
   other buses rest at 0 V in the live view.
 
-An example with its source is in `crates/bs-firmware/firmware/push-to-talk`: hold the button to record, release it to hear yourself.
+Examples with their source are in `crates/bs-firmware/firmware`. `push-to-talk`: hold the button to record, release it to hear yourself.
+`oled-counter`, `touch-paint` and `lcd-hello` draw on the three kinds of display. The README there lists the wires.
 
 ## 11. Working with an AI agent
 

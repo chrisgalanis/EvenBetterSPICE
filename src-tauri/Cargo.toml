@@ -25,6 +25,7 @@ bs-verify = { path = "../crates/bs-verify" }
 bs-engine = { path = "../crates/bs-engine" }
 bs-live = { path = "../crates/bs-live" }
 bs-ngspice = { path = "../crates/bs-ngspice" }
+base64 = "0.22"
 bs-firmware = { path = "../crates/bs-firmware" }
 bs-cols = { path = "../crates/bs-cols" }
 # compressed pieces of a big result on the way to the page (packed.rs deflate_piece; already in the build through zip)

@@ -7,6 +7,7 @@
 //! I2S does not: its clock is far too fast for a live circuit, so the samples go straight between the parts, but only when
 //! the pins the firmware picked are the pins the wires on the sheet go to.
 mod image;
+mod screen;
 
 use esp32s3::Machine;
 use esp_periph::i2s::{PcmPins, PcmSource};
@@ -16,6 +17,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Read;
 
+pub use screen::{Kind, LostSpi, Picture, Screen, Spi, Touch};
+use screen::Sheet;
+
+/// Every instruction takes this many clock cycles. A sketch whose loop never waits keeps both cores busy, and at one cycle each
+/// it ran at 0.45 of real time (examples/speed.rs, Apple silicon). At 4 it runs at 1.6. The clock, the timers and the buses keep
+/// their rates, only calculations take longer than on the real chip.
+const CYCLES_PER_INSN: u32 = 4;
 /// Flash and PSRAM of the XIAO ESP32-S3 Plus.
 const FLASH_BYTES: usize = 16 << 20;
 const PSRAM_BYTES: usize = 8 << 20;
@@ -33,6 +41,8 @@ const KEEP_TEXT: usize = 64 << 10;
 /// input (esp32s3 gpio_sig_map.h).
 const I2S_TX: [[u32; 3]; 2] = [[22, 24, 25], [28, 29, 30]];
 const I2S_RX: [([u32; 2], usize); 2] = [([26, 27], 25), ([31, 32], 30)];
+/// SCL and SDA of both I2C controllers.
+const I2C: std::ops::RangeInclusive<u32> = 89..=92;
 /// Output selector of a pin that follows the GPIO register.
 const PLAIN_GPIO: u32 = 0x100;
 
@@ -70,6 +80,7 @@ pub struct Wiring {
     pub pins: Vec<u8>,
     pub mic: Option<Mic>,
     pub amp: Option<Amp>,
+    pub screens: Vec<Screen>,
 }
 
 /// What the firmware does with a pin.
@@ -114,6 +125,10 @@ pub struct Report {
     pub usb: String,
     pub uart0: String,
     pub i2s: Vec<I2sRoute>,
+    /// (SDA, SCL) of the I2C controllers in use
+    pub i2c: Vec<(u8, u8)>,
+    /// SPI traffic since the last report that reached no display
+    pub lost_spi: Option<LostSpi>,
     pub sound: Sound,
     pub resets: u32,
     /// why the chip stopped for good
@@ -136,6 +151,7 @@ pub struct Chip {
     resets: u32,
     fault: Option<String>,
     powered: bool,
+    sheet: Sheet,
 }
 
 impl Chip {
@@ -157,6 +173,7 @@ impl Chip {
             resets: 0,
             fault: None,
             powered: true,
+            sheet: Sheet::default(),
         })
     }
 
@@ -177,7 +194,16 @@ impl Chip {
         Ok(())
     }
 
+    /// Puts the displays of the wiring on the chip's pins, blank as after power-up.
+    fn plug_in(&mut self) {
+        self.sheet = Sheet::new(&self.wiring.screens);
+        self.m.bus.clear_i2c_devices();
+        self.m.bus.board = self.sheet.board();
+        self.m.bus.attach_board_devices();
+    }
+
     fn fresh(&mut self) {
+        self.plug_in();
         self.mic_rate = 0;
         self.heard = [0; 2];
         self.levels.clear();
@@ -211,7 +237,11 @@ impl Chip {
         if w.mic != self.wiring.mic {
             self.mic_rate = 0;
         }
+        let screens = w.screens != self.wiring.screens;
         self.wiring = w;
+        if screens {
+            self.plug_in();
+        }
     }
 
     /// Voltage on a pin, measured in the circuit when the circuit had the pin modes of report `seen`. A level from before
@@ -219,6 +249,8 @@ impl Chip {
     /// caught up, the chip's own pulls decide.
     pub fn set_input(&mut self, pin: u8, volts: f64, seen: u64) {
         let driven = matches!(self.pins.get(&pin), Some(PinMode::Out { .. } | PinMode::Pwm { .. } | PinMode::Bus));
+        // a display's own output is faster than the circuit
+        let driven = driven || self.sheet.outputs().iter().any(|&(p, _)| p == pin);
         if driven || self.changed.get(&pin).is_some_and(|&at| at > seen) || !volts.is_finite() {
             return;
         }
@@ -275,6 +307,9 @@ impl Chip {
         while left > 1e-9 && self.powered && self.fault.is_none() {
             let dt = left.min(SLICE_S);
             left -= dt;
+            for (pin, level) in self.sheet.outputs() {
+                self.m.bus.gpio_set_input(pin, level);
+            }
             self.m.max_cycles = self.m.bus.cycles() + (dt * CPU_HZ as f64) as u64;
             loop {
                 match self.m.run(u64::MAX) {
@@ -329,6 +364,10 @@ impl Chip {
             return PinMode::Pwm { hz, duty: f64::from(duty) / 65535.0 };
         }
         let sel = bus.periph.gpio.func_out_sel[pin as usize] & 0x1ff;
+        if I2C.contains(&sel) {
+            // the lines rest high between two messages
+            return PinMode::OpenDrain { high: true };
+        }
         if sel != PLAIN_GPIO {
             return PinMode::Bus;
         }
@@ -396,6 +435,21 @@ impl Chip {
         }
     }
 
+    /// The pictures that changed since the last call, by display.
+    pub fn pictures(&self) -> Vec<(String, Picture)> {
+        self.sheet.pictures()
+    }
+
+    /// A finger on display `id` at a point of its picture, `None` when it is lifted.
+    pub fn touch(&self, id: &str, at: Option<(u16, u16)>) {
+        self.sheet.touch(id, at);
+    }
+
+    /// SDA and SCL of each I2C controller the firmware set up.
+    fn i2c_routes(&self) -> Vec<(u8, u8)> {
+        [(90, 89), (92, 91)].iter().filter_map(|&(sda, scl)| Some((self.pin_with(sda)?, self.pin_with(scl)?))).collect()
+    }
+
     pub fn take(&mut self) -> Report {
         let [usb, uart0] = std::mem::take(&mut self.text).map(whole_utf8);
         self.text = [usb.1, uart0.1];
@@ -406,6 +460,8 @@ impl Chip {
             usb: usb.0,
             uart0: uart0.0,
             i2s: (0..2).flat_map(|p| [self.tx_route(p), self.rx_route(p)]).flatten().collect(),
+            i2c: self.i2c_routes(),
+            lost_spi: self.sheet.lost(),
             sound: Sound { rate: self.sound.rate, samples: std::mem::take(&mut self.sound.samples) },
             resets: self.resets,
             fault: self.fault.clone(),
@@ -432,10 +488,11 @@ fn boot(flash: &[(usize, Vec<u8>)]) -> Result<Box<Machine>, String> {
     for (at, data) in flash {
         m.write_flash(*at, data)?;
     }
-    // the interpreter is several times faster than real time, and a JIT would need macOS's allow-jit entitlement
+    // a JIT would need macOS's allow-jit entitlement, and the interpreter is fast enough with CYCLES_PER_INSN
     for core in &mut m.cores {
         emu_core::Core::set_jit(core, false);
     }
+    m.set_approximate_jit_timing(CYCLES_PER_INSN, 64)?;
     m.boot_rom();
     Ok(m)
 }

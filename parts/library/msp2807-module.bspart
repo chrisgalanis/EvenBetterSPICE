@@ -1,0 +1,216 @@
+{
+  "bspart": "1.0",
+  "kind": "generic.device",
+  "identity": {
+    "mpn": "MSP2807",
+    "manufacturer": "LCDWIKI",
+    "variant": "generic",
+    "description": "2.8 inch TFT touch screen, 240 x 320, SPI, ILI9341 and XPT2046, on a 14-pin module",
+    "tags": ["tft", "lcd", "display", "touch", "spi", "ili9341", "xpt2046", "module"]
+  },
+  "package": {
+    "name": "14-pin module",
+    "mounting": "module",
+    "pins": [
+      {
+        "number": "1",
+        "name": "VCC",
+        "function": "vcc"
+      },
+      {
+        "number": "2",
+        "name": "GND",
+        "function": "gnd"
+      },
+      {
+        "number": "3",
+        "name": "CS",
+        "function": "cs"
+      },
+      {
+        "number": "4",
+        "name": "RESET",
+        "function": "reset"
+      },
+      {
+        "number": "5",
+        "name": "DC",
+        "function": "dc"
+      },
+      {
+        "number": "6",
+        "name": "SDI",
+        "function": "sdi"
+      },
+      {
+        "number": "7",
+        "name": "SCK",
+        "function": "sck"
+      },
+      {
+        "number": "8",
+        "name": "LED",
+        "function": "led"
+      },
+      {
+        "number": "9",
+        "name": "SDO",
+        "function": "sdo"
+      },
+      {
+        "number": "10",
+        "name": "T_CLK",
+        "function": "t_clk"
+      },
+      {
+        "number": "11",
+        "name": "T_CS",
+        "function": "t_cs"
+      },
+      {
+        "number": "12",
+        "name": "T_DIN",
+        "function": "t_din"
+      },
+      {
+        "number": "13",
+        "name": "T_DO",
+        "function": "t_do"
+      },
+      {
+        "number": "14",
+        "name": "T_IRQ",
+        "function": "t_irq"
+      }
+    ]
+  },
+  "model": {
+    "live": {
+      "device": "chip",
+      "variant": "generic",
+      "p": {
+        "title": "ILI9341 touch",
+        "idd": 0.094,
+        "pinout": "VCC:l GND:l CS:l RESET:l DC:l SDI:l SCK:l LED:l SDO:l T_CLK:l T_CS:l T_DIN:l T_DO:l T_IRQ:l"
+      }
+    }
+  },
+  "provenance": {
+    "author": "EvenBetterSPICE contributors (from the makers' documents)",
+    "created": "2026-12-06T21:00:00Z",
+    "tool": "parts/library/_src/build_library.py",
+    "datasheet": {
+      "url": "http://www.lcdwiki.com/2.8inch_SPI_Module_ILI9341_SKU:MSP2807",
+      "revision": "MSP2807"
+    },
+    "notes": "Supply 3.3 V to 5 V, logic 3.3 V. idd 94 mA is the maker's 0.31 W at 3.3 V with the backlight on (an estimate). The model draws it from VCC all the time, also with LED low. LED high lights the backlight. DC low is a command, high is data. T_IRQ is low while the screen is touched. The picture and the touch work while firmware runs (Firmware tab). Without it the pins only have their electrical levels."
+  },
+  "symbol": {
+    "id": "msp2807-module",
+    "name": "2.8\" TFT touch",
+    "body": [-10, -15, 12, 15],
+    "title": "2.8\" TFT touch",
+    "titleAt": [3, -14],
+    "pinNumbers": "hidden",
+    "pins": [
+      {
+        "name": "VCC",
+        "number": "1",
+        "at": [-12, -13],
+        "side": "l",
+        "role": "power_in"
+      },
+      {
+        "name": "GND",
+        "number": "2",
+        "at": [-12, -11],
+        "side": "l",
+        "role": "power_in"
+      },
+      {
+        "name": "CS",
+        "number": "3",
+        "at": [-12, -9],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "RESET",
+        "number": "4",
+        "at": [-12, -7],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "DC",
+        "number": "5",
+        "at": [-12, -5],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "SDI",
+        "number": "6",
+        "at": [-12, -3],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "SCK",
+        "number": "7",
+        "at": [-12, -1],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "LED",
+        "number": "8",
+        "at": [-12, 1],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "SDO",
+        "number": "9",
+        "at": [-12, 3],
+        "side": "l",
+        "role": "tristate"
+      },
+      {
+        "name": "T_CLK",
+        "number": "10",
+        "at": [-12, 5],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "T_CS",
+        "number": "11",
+        "at": [-12, 7],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "T_DIN",
+        "number": "12",
+        "at": [-12, 9],
+        "side": "l",
+        "role": "in"
+      },
+      {
+        "name": "T_DO",
+        "number": "13",
+        "at": [-12, 11],
+        "side": "l",
+        "role": "tristate"
+      },
+      {
+        "name": "T_IRQ",
+        "number": "14",
+        "at": [-12, 13],
+        "side": "l",
+        "role": "out"
+      }
+    ]
+  }
+}

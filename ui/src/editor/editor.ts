@@ -45,6 +45,7 @@ import { inlineEdit, validName, nextName, setInlineHost } from './inline';
 import { openNoteEditor, editingNote, setTextEditView } from './textedit';
 import { voltPacked, packedCss, dotSpeed, DOT_CAP, dotBin, binLevel, dotShape, DOT_SPACING, DOT_BINS, DOT_INK_DARK, DOT_INK_LIGHT, I_MIN, zeroFor, setLightCanvas } from './looks';
 import { liveLook } from '../state/ui';
+import { glassOf, liveScreens, pointOn, screenClock, screenRect, type LiveScreen } from '../state/screens';
 import { VoltLegend, voltLegend } from './legend';
 import { opOnSchematic, opNow, opLabels, startOpWatch, ARROW, type OpLabel, type OpValues } from './oplabels';
 import { placeLabels } from './opPlace';
@@ -249,6 +250,10 @@ export class Editor {
   legend: VoltLegend | null = null;
   baseMs = 0;
   pressed: string | null = null;
+  /** displays that firmware draws on, where they were last drawn (world px) */
+  screenHits: { id: string; r: Rect; live: LiveScreen }[] = [];
+  screenSeen = 0;
+  finger: { id: string; r: Rect } | null = null;
   hoverDiag: Diag | null = null;
   /** WebGL2 layer under this canvas (background, grid, voltage-coloured wires, junctions); null = Canvas2D only */
   gl: SchematicGL | null = null;
@@ -524,6 +529,7 @@ export class Editor {
     const running = S.running.peek();
     const halted = S.halted.peek();
     const live = running && !halted;
+    if (this.screenSeen !== screenClock.n) { this.screenSeen = screenClock.n; this.needDraw = true; }
     if (f && f.seq !== this.lastSeq) {
       this.lastSeq = f.seq;
       // paused (a scrub, a step) or halted: every frame is drawn, as always. Running: only a frame that differs visibly from the drawn one
@@ -749,6 +755,7 @@ export class Editor {
     }
 
     if (!pv) this.drawOverPower(ctx, doc, geo, now, visible);
+    this.drawScreens(ctx, doc, geo);
     // overlays
     this.drawOverlays(doc, geo);
 
@@ -1792,6 +1799,54 @@ export class Editor {
     ctx.restore();
   }
 
+  /** The pictures of displays that running firmware draws on. */
+  drawScreens(ctx: CanvasRenderingContext2D, doc: BscDoc, geo: Geometry) {
+    this.screenHits = [];
+    if (!liveScreens.size) return;
+    const taken: Rect[] = [...geo.byId.values()].map(g => g.hit);
+    for (const w of doc.wires) taken.push([Math.min(w[0], w[2]) * G - 4, Math.min(w[1], w[3]) * G - 4, Math.max(w[0], w[2]) * G + 4, Math.max(w[1], w[3]) * G + 4]);
+    for (const [id, live] of liveScreens) {
+      const g = geo.byId.get(id), c = live.picture;
+      if (!g || !c.width) continue;
+      const local = g.sym && glassOf(g.sym);
+      let glass: Rect | null = null;
+      if (local) {
+        const m = g.m, at = (x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+        const [ax, ay] = at(local[0] * G, local[1] * G), [bx, by] = at(local[2] * G, local[3] * G);
+        glass = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+      }
+      const r = screenRect(c.width, c.height, g.box, glass, taken), w = r[2] - r[0], h = r[3] - r[1];
+      taken.push(r);
+      ctx.save();
+      ctx.fillStyle = '#000'; ctx.fillRect(r[0] - 4, r[1] - 4, w + 8, h + 8);
+      ctx.strokeStyle = this.theme.label; ctx.lineWidth = 1; ctx.strokeRect(r[0] - 4, r[1] - 4, w + 8, h + 8);
+      // whole dots when enlarged, smooth when made smaller
+      ctx.imageSmoothingEnabled = w * this.scale * this.dpr < c.width;
+      ctx.drawImage(c, r[0], r[1], w, h);
+      ctx.restore();
+      this.screenHits.push({ id, r, live });
+    }
+  }
+
+  /** The touch screen under a point of the window. */
+  touchAt(sx: number, sy: number) {
+    const [x, y] = this.toWorld(sx, sy);
+    return this.screenHits.find(s => s.live.touch && x >= s.r[0] && x <= s.r[2] && y >= s.r[1] && y <= s.r[3]);
+  }
+
+  moveFinger(sx: number, sy: number) {
+    const f = this.finger, live = f && liveScreens.get(f.id);
+    if (!f || !live) return;
+    const [x, y] = this.toWorld(sx, sy);
+    live.touch?.(pointOn(live.picture, (x - f.r[0]) / (f.r[2] - f.r[0]), (y - f.r[1]) / (f.r[3] - f.r[1])));
+  }
+
+  liftFinger() {
+    const f = this.finger;
+    this.finger = null;
+    if (f) liveScreens.get(f.id)?.touch?.(null);
+  }
+
   drawOverlays(doc: BscDoc, _geo: Geometry) {
     const ctx = this.ctx, T = this.theme, s = this.scale, lw = 1 / s;
     const t = C.tool.peek();
@@ -2094,6 +2149,7 @@ export class Editor {
     // the window lost focus (Alt+Tab, a dialog of the OS): a held Space or a drag would never see its key / mouse release
     on(window, 'blur', () => {
       this.spaceDown = false;
+      this.liftFinger();
       if (this.pressed) { const id = this.pressed; this.pressed = null; S.pressParam(id, 'state', 0); }
       if (this.drag) { this.drag = null; this.tagDrag = null; this.preview = null; this.markDirty(); }
     });
@@ -2123,6 +2179,9 @@ export class Editor {
     // a mark from the Diagnostics list, the Activity list or a diagnostic marker ends with the next click on the canvas
     if (C.highlights.peek() && !this.hoverDiag) C.highlight([]);
     const t = C.tool.peek();
+    // a touch screen under the pointer gets the finger; the part itself is taken by its edge or its pins
+    const glass = t.kind === 'select' && !pickOnSchematic.peek() ? this.touchAt(sx, sy) : undefined;
+    if (glass) { this.finger = { id: glass.id, r: glass.r }; this.moveFinger(sx, sy); return; }
     if (t.kind === 'place') {
       // a double-click drops one part, not two
       if (e.detail > 1) return;
@@ -2246,6 +2305,7 @@ export class Editor {
   }
 
   onMove(_e: MouseEvent, [sx, sy]: [number, number]) {
+    if (this.finger) { this.moveFinger(sx, sy); return; }
     const inside = sx >= 0 && sy >= 0 && sx <= this.w && sy <= this.h;
     const dr = this.drag;
     if (dr) {
@@ -2295,7 +2355,7 @@ export class Editor {
     const h = !dh && (t.kind === 'select' || t.kind === 'probe') ? this.hitTest(sx, sy) : null;
     if (h !== this.hover) { this.hover = h; this.baseDirty = true; }
     if (t.kind === 'select') {
-      const cur = this.pinHover ? 'crosshair' : h ? 'pointer' : 'default';
+      const cur = this.touchAt(sx, sy) ? 'pointer' : this.pinHover ? 'crosshair' : h ? 'pointer' : 'default';
       if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
     }
     this.needDraw = true;
@@ -2313,6 +2373,7 @@ export class Editor {
   }
 
   onUp(e: MouseEvent, [sx, sy]: [number, number]) {
+    this.liftFinger();
     if (this.pressed) { const id = this.pressed; this.pressed = null; S.pressParam(id, 'state', 0); }
     const dr = this.drag;
     if (!dr) return;
@@ -2395,6 +2456,7 @@ export class Editor {
 
   onDbl(_e: MouseEvent, [sx, sy]: [number, number]) {
     const t = C.tool.peek();
+    if (C.tool.peek().kind === 'select' && this.touchAt(sx, sy)) return;
     if (t.kind === 'wire') { this.wireStart = null; this.markDirty(); return; }
     // placing: the double-click only dropped a part (it must not open the model dialog of the new part)
     if (t.kind === 'place') return;
