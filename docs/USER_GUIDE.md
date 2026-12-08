@@ -32,15 +32,22 @@ corrects it.
   presses its buttons and looks at its display. The source is an Arduino sketch in the folder `firmware` beside the saved circuit
   (`firmware/<name>/<name>.ino`), the results are in `firmware/build`. This needs [arduino-cli](https://arduino.github.io/arduino-cli) or the Arduino IDE with the core of
   your board. The emulated chip has no Wi-Fi and no sleep modes, so those parts are compiled but only a real board can show them. Jarvis does not flash boards.
+- **Parts that are missing**: Jarvis reads the maker's datasheet and makes the part, for the circuit and for your parts library. He says what its model does not simulate.
+- **Let Jarvis improve the app**: "learn to run firmware on the ESP32-C3", "give yourself a window for the battery". A Claude Code programs it in the workshop, a separate copy of
+  the app's source, and builds and tests it there while you go on working. This can take from minutes to hours, depending on the task, and counts toward your Claude usage. The **Workshop** window ("open the workshop")
+  shows the steps. The work pauses while the computer sleeps. When it is ready, **Show changes** shows the code, and **Install and restart** builds the app with it, asks about unsaved work and restarts. Nothing is installed without this click, and it is
+  code that then runs with the rights of the app, so look at it first. If the new app does not start, the earlier one comes back by itself. **Undo and restart** takes the last improvement out again.
+  It needs an app that was built from source with git (an installed copy has no source), on macOS or Linux, with Node, Rust and git. The work is on a branch `jarvis/<name>` that Install merges into the branch you are on. Nothing is pushed.
 - **Ask about parts or change them**: select them on the schematic. Their names appear above the bar, and the next question or change is about them.
 - **Windows on demand**: "open the oscilloscope", "show the logic analyzer and the inspector", "close everything". Also: Bode plot,
-  spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules and user guide. Drag a window by
+  spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules, workshop and user guide. Drag a window by
   its title, resize it at its lower right corner. Short commands like these, and "run", "pause", "undo", "save" and "fit", work at once and send nothing to Claude.
 - **Undo these changes** under an answer takes back everything that answer changed, in the circuit and in the firmware files, as long as nothing was changed after it. A new project stays. **Stop** ends an answer.
 - **Tools** at the top right shows the menus and the toolbar for drawing by hand. All keys work as in Classic.
 
 Jarvis changes the open circuit right away. He saves a project he started himself, and other circuits only when you ask. He can open circuits, look things up on the web, and change
-source files (`.ino`, `.h`, `.hpp`, `.c`, `.cpp`) in the `firmware` folder beside the open circuit. He cannot run commands or change other files. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
+source files (`.ino`, `.h`, `.hpp`, `.c`, `.cpp`) in the `firmware` folder beside the open circuit. He cannot run commands or change other files himself. The programmer in the workshop can, in the sandbox of Claude Code: it writes only in the workshop, of your home folder it reads only the workshop, the compilers and the app's git data, and
+its commands reach only the package servers of Rust and npm. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
 Claude usage. Answers can be wrong, so check them against the datasheet.
 
 ### The Classic layout

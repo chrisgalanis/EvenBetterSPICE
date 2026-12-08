@@ -122,6 +122,7 @@ export function splitSay(text: string): { text: string; say: string; choices: st
 }
 
 const STEPS: [string, RegExp][] = [
+  ['Improving the app', /^improve_/], ['Making a new part', /^create_/],
   ['Looking it up on the web', /^Web(Search|Fetch)$/], ['Starting the project', /^new_project$/], ['Looking for the project', /^list_projects$/], ['Saving', /^save_circuit$/],
   ['Reading the firmware', /^firmware_(project|read)$/], ['Changing the firmware', /^firmware_write$/], ['Building the firmware', /^firmware_build$/], ['Running the firmware', /^firmware_run$/],
   ['Reading the circuit', /^(get_circuit|get_diags|screenshot|check_drawing)$/], ['Looking up parts', /^(list_parts|parts_|model_info|symbols_list|list_examples)/],

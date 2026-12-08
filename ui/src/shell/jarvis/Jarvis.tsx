@@ -20,6 +20,7 @@ import { Message } from '@/panels/chat/Chat';
 import { Windows } from './FloatWindows';
 import { drawn, openWindow, stage, isOpen } from './windows';
 import { focusBar } from './bar';
+import { busy as building, watchWorkshop, work } from './improve';
 import { canListen, cancelListening, checkInput, listen, listening, stopListening, voiceError } from './voice';
 import { cancelVoice, checkVoice, getVoice, hush, loading, muted, setMuted, speakError, speaking, voice, wake } from './speak';
 import './jarvis.css';
@@ -52,6 +53,7 @@ function Head() {
         <div><dt>Sim time</dt><dd>{eng(simTime.value, 's')}</dd></div>
       </dl>
       <div class="jv-acts">
+        {(building(work.value) || work.value?.state === 'ready') && <button class="jv-btn on" title={work.value!.title} onClick={() => openWindow('workshop')}>{work.value!.state === 'ready' ? 'Improvement ready' : 'Workshop busy'}</button>}
         {!!faults.length && <button class={'jv-btn ' + (bad ? 'bad' : 'warn')} title="Open the diagnostics" onClick={() => openWindow('diagnostics')}>{faults.length} {bad ? (faults.length === 1 ? 'fault' : 'faults') : faults.length === 1 ? 'warning' : 'warnings'}</button>}
         <button class="jv-btn" disabled={!C.canUndo.value} title="Undo" aria-label="Undo" onClick={() => runCommand('edit.undo')}><Icon name="undo" size={16} /></button>
         <button class="jv-btn" disabled={!C.canRedo.value} title="Redo" aria-label="Redo" onClick={() => runCommand('edit.redo')}><Icon name="redo" size={16} /></button>
@@ -138,7 +140,7 @@ drawn.parts = () => {
 
 export function Jarvis() {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { void checkReady(); void checkVoice(); void checkInput(); focusBar(); return () => { cancelListening(); hush(); }; }, []);
+  useEffect(() => { void checkReady(); void checkVoice(); void checkInput(); void watchWorkshop(); focusBar(); return () => { cancelListening(); hush(); }; }, []);
   useLayoutEffect(() => {
     const el = box.current!, read = () => { stage.value = { w: el.clientWidth, h: el.clientHeight }; };
     read();

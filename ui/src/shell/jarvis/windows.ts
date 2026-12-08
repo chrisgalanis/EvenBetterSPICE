@@ -10,7 +10,7 @@ export const WINDOWS = {
   logic: { title: 'Logic analyzer', w: 640, h: 300 }, analysis: { title: 'Analysis', w: 820, h: 480 }, firmware: { title: 'Firmware', w: 760, h: 300 },
   inspector: { title: 'Inspector', w: 340, h: 440 }, measurements: { title: 'Measurements', w: 380, h: 320 }, library: { title: 'Parts library', w: 340, h: 520 },
   diagnostics: { title: 'Diagnostics', w: 480, h: 260 }, console: { title: 'Console', w: 520, h: 260 }, activity: { title: 'Activity', w: 440, h: 300 },
-  modules: { title: 'Modules', w: 620, h: 300 }, guide: { title: 'User guide', w: 520, h: 560 },
+  modules: { title: 'Modules', w: 620, h: 300 }, guide: { title: 'User guide', w: 520, h: 560 }, workshop: { title: 'Workshop', w: 560, h: 380 },
 } as const;
 export type WindowId = keyof typeof WINDOWS;
 export const isWindow = (s: string): s is WindowId => Object.hasOwn(WINDOWS, s);

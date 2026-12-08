@@ -111,6 +111,7 @@ pub fn positionals(tool: &str) -> &'static [&'static str] {
         "set_param" => &["id", "key", "value"],
         "delete" | "move" | "select" | "view_focus" => &["ids"],
         "open_panel" | "new_project" => &["name"],
+        "improve_app" => &["task"],
         "set_mode" => &["mode"],
         "show_trace" => &["probe"],
         "annotate" => &["text"],

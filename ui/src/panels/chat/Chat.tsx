@@ -10,7 +10,7 @@ import './chat.css';
 
 const Line = ({ of }: { of: Span[] }) => <>{of.map((s, i) => s.kind === 'b' ? <b key={i}>{s.text}</b> : s.kind === 'code' ? <code key={i}>{s.text}</code> : s.text)}</>;
 
-function Answer({ text }: { text: string }) {
+export function Answer({ text }: { text: string }) {
   return <>{blocks(text).map((b, i) => {
     if (b.kind === 'p') return <p key={i}>{b.lines.map((l, k) => <>{k > 0 && <br />}<Line of={l} /></>)}</p>;
     const items = b.lines.map((l, k) => <li key={k}><Line of={l} /></li>);

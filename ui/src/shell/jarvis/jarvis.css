@@ -84,6 +84,12 @@
 .jv-size { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; z-index: 31; }
 .jv-away { margin: 16px; color: var(--muted); }
 
+.jv-shop { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; } .jv-shop p { margin: 0; overflow-wrap: anywhere; }
+.jv-shop > p:first-child { color: var(--muted); } .jv-shop > p b { color: var(--accent); }
+.jv-log, .jv-shop pre { flex: 1; min-height: 0; margin: 0; overflow: auto; } .jv-log { display: flex; flex-direction: column; } .jv-log .chat-steps { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.jv-shop pre { font: 400 11px/1.5 var(--mono); } .jv-shop pre .add { color: var(--ok); } .jv-shop pre .del { color: var(--danger); }
+.jv-shop footer { display: flex; flex-wrap: wrap; gap: 6px; }
+
 .chat-steps ul { margin: 0; padding: 0; list-style: none; } .chat-steps summary { cursor: pointer; }
 .chat-steps { margin: 0 0 8px; font: 400 12px/1.6 'JetBrains Mono', monospace; color: var(--muted); }
 .chat-steps li::before { content: '> '; color: var(--accent-text); }

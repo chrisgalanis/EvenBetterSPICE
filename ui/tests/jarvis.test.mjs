@@ -104,3 +104,12 @@ test('the colours are readable: text AA on ground and panels, parts and traces 3
   assert.ok(ratio('--sch-body', '--sch-bg') >= 3 && ratio('--label', '--sch-bg') >= 4.5, 'schematic');
   for (let i = 1; i <= 6; i++) assert.ok(ratio(`--tr${i}`, '--scope-bg') >= 3, `trace ${i}`);
 });
+
+test('the end of an improvement is told, its installing is not', async () => {
+  const { news } = await vite.ssrLoadModule('/src/shell/jarvis/improve.ts');
+  const w = state => ({ reason: null, state, title: 't', task: 't', branch: 'b', text: 'It can zoom.', steps: [], canUndo: false });
+  assert.match(news(w('working'), w('ready')).text, /not in the app yet[^]*It can zoom/);
+  assert.match(news(w('preparing'), w('failed')).say, /as it was/);
+  for (const [a, b] of [[null, 'ready'], ['ready', 'ready'], ['working', 'working'], ['working', 'stopped'], ['installing', 'ready'], ['installing', 'installed']])
+    assert.equal(news(a && w(a), w(b)), null, `${a} to ${b}`);
+});

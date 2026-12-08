@@ -16,4 +16,6 @@ Code that asks for a pane, a dock tab or a view mode does not need to know the l
 | `speak.ts` | Jarvis's voice: reads answers aloud sentence by sentence unless muted, and downloads the voice. The sound comes from `src-tauri/src/speech.rs`. |
 | `spoken.ts` | `spoken()`: a text as pieces to say with the pause after each, units as words and names as people say them. For Claude's answers the text is what Claude wrote for the ear in `<say>` (`splitSay()` in `../../panels/chat/context.ts`). |
 | `bar.ts` | `focusBar()`: puts the cursor in the command bar. |
+| `improve.ts` | What the workshop is doing (`src-tauri/src/improve.rs`), and what Jarvis says when an improvement of the app is ready, failed or installed. |
+| `Workshop.tsx` | The workshop window: steps, changes, and the buttons Stop, Install and restart, Discard and Undo. Installing is only here, no tool can do it. |
 | `jarvis.css` | Its styles. |

@@ -492,6 +492,7 @@ pub fn on_window_event<R: Runtime>(w: &tauri::Window<R>, ev: &tauri::WindowEvent
                 let _ = pw.destroy();
             }
         }
+        crate::improve::at_exit(w.app_handle());
         crate::update::on_main_destroyed(&w.app_handle().clone());
         return;
     }

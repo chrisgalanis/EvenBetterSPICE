@@ -382,7 +382,7 @@ Most imported boards draw straight away. Fewer solve a DC operating point on the
 
 ## Jarvis: design by talking
 
-The desktop app opens with a conversation and an empty sheet. Say or type "I want to make a circuit of a blinking LED": Claude draws it in front of you, simulates it and corrects it. Tell it an idea for a device, and it asks what matters, looks up the parts, starts a project, writes the firmware, builds it with `arduino-cli` and runs it in the circuit. Select parts to ask about them or change them. The oscilloscope, the logic analyzer, the firmware and every other panel open as windows when you ask. It uses the Claude Code on your computer. **View > Layout > Classic** has the library, inspector and dock.
+The desktop app opens with a conversation and an empty sheet. Say or type "I want to make a circuit of a blinking LED": Claude draws it in front of you, simulates it and corrects it. Tell it an idea for a device, and it asks what matters, looks up the parts, starts a project, writes the firmware, builds it with `arduino-cli` and runs it in the circuit. Select parts to ask about them or change them. The oscilloscope, the logic analyzer, the firmware and every other panel open as windows when you ask. When the app itself lacks something, Jarvis has it programmed in a sandboxed copy of the source, and you look at the changes and install them with a click. It uses the Claude Code on your computer. **View > Layout > Classic** has the library, inspector and dock.
 
 ## An AI agent on the same schematic
 

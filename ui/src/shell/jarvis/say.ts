@@ -9,7 +9,7 @@ const NAMES: [RegExp, WindowId][] = [
   [/^logic( analy[sz]er)?$/, 'logic'], [/^(analysis|results)$/, 'analysis'], [/^(firmware|serial monitor)$/, 'firmware'],
   [/^(inspector|properties|parameters)$/, 'inspector'], [/^(measurements?|readings)$/, 'measurements'], [/^((parts?|component) library|library|parts)$/, 'library'],
   [/^(diagnostics|errors|warnings|faults)$/, 'diagnostics'], [/^console$/, 'console'], [/^(activity|activity log|history)$/, 'activity'],
-  [/^modules?$/, 'modules'], [/^((user )?guide|manual|help)$/, 'guide'],
+  [/^modules?$/, 'modules'], [/^workshop$/, 'workshop'], [/^((user )?guide|manual|help)$/, 'guide'],
 ];
 const RUN: [RegExp, string, string][] = [
   [/^(undo( that| it)?|take that back)$/, 'edit.undo', 'Undone.'], [/^redo( that| it)?$/, 'edit.redo', 'Done again.'],

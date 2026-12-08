@@ -56,7 +56,7 @@ pub fn tools() -> Vec<Value> {
         tool("select", "Select elements in the user's view (app only).", json!({"ids": ids_schema()}), &["ids"]),
         tool("view_focus", "Pan/zoom the user's view to parts (`ids`) or grid `points` (app only).", json!({"ids": ids_schema(), "points": {"type": "array", "items": pt_schema("point")}}), &[]),
         tool("view_set", "Set zoom (1 = 20 px per grid unit) and center (grid) of the user's view (app only).", json!({"zoom": {"type": "number"}, "center": pt_schema("center")}), &[]),
-        tool("open_panel", "Open a panel: inspector, measurements, library, scope (oscilloscope), bode, fft, logic (logic analyzer), console, diagnostics, activity, modules, firmware, analysis (app only). `close: true` closes it (Jarvis layout: each panel is a window of its own).", json!({"name": {"type": "string"}, "close": {"type": "boolean"}}), &["name"]),
+        tool("open_panel", "Open a panel: inspector, measurements, library, scope (oscilloscope), bode, fft, logic (logic analyzer), console, diagnostics, activity, modules, firmware, workshop (improve_app), analysis (app only). `close: true` closes it (Jarvis layout: each panel is a window of its own).", json!({"name": {"type": "string"}, "close": {"type": "boolean"}}), &["name"]),
         tool("set_mode", "View mode: schematic, analysis or split (app only).", json!({"mode": {"type": "string", "enum": ["schematic", "analysis", "split"]}}), &["mode"]),
         tool("show_trace", "Show a probe's trace in the scope (app only).", json!({"probe": {"type": "string"}}), &["probe"]),
         tool("annotate", "Pin a note on the canvas at a grid point (app only).", json!({"at": pt_schema("grid point"), "text": {"type": "string"}}), &["at", "text"]),
@@ -179,6 +179,13 @@ pub fn tools() -> Vec<Value> {
             }),
             &[],
         ),
+        tool(
+            "improve_app",
+            "Have BetterSPICE itself improved (desktop app built from source): a Claude Code programs what is missing, such as a chip to run firmware on or a new kind of part, in a separate copy of the source, builds and tests it there. Returns at once, the work goes on in the background. Only the user can install the result.",
+            json!({"task": {"type": "string", "description": "the whole task: what the user wants to do, what the app should do for it, what you found out (datasheets, limits), and how to see that it works. The programmer knows nothing of the conversation"}, "title": {"type": "string", "description": "a few words for it, e.g. Firmware on the ESP32-C3"}, "more": {"type": "boolean", "description": "true: go on with the improvement in the workshop, `task` says what to change. Default: a new one"}}),
+            &["task"],
+        ),
+        tool("improve_status", "What the workshop of improve_app is doing: state (empty, preparing, working, ready, stopped, failed, installing, installed), task, the last steps, and text (the summary or what went wrong). `reason`: why this copy of the app cannot be improved.", json!({}), &[]),
         tool("verify_circuit", "Run the open circuit in BetterSPICE and in ngspice and compare (op, transient, AC; the .verify.json next to the file, else automatic settings). Per analysis and signal: error, tolerance, pass.", json!({}), &[]),
         tool("get_events", "Events since the last call (what the user did in the app: circuit.changed with ops, selection.changed, view.changed, sim.state, sim.diags). Empty in headless mode.", json!({}), &[]),
     ])
@@ -200,7 +207,7 @@ fn check_run_analysis_args(a: &Value) -> Result<(), hub::RpcError> {
 }
 
 /// Tools that act on the user's view: they need the window and have no headless form.
-pub const APP_ONLY: &[&str] = &["select", "view_focus", "view_set", "open_panel", "set_mode", "show_trace", "annotate", "run_live", "pause", "place_part", "get_energy", "new_project", "list_projects", "firmware_project", "firmware_read", "firmware_write", "firmware_build", "firmware_run"];
+pub const APP_ONLY: &[&str] = &["select", "view_focus", "view_set", "open_panel", "set_mode", "show_trace", "annotate", "run_live", "pause", "place_part", "get_energy", "new_project", "list_projects", "firmware_project", "firmware_read", "firmware_write", "firmware_build", "firmware_run", "improve_app", "improve_status"];
 
 /// Tools the MCP server always computes itself (bs-verify, ngspice), on the app's engine-input document when the
 /// app is connected so the result matches what the user sees.

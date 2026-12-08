@@ -577,6 +577,19 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     const r = await D.tauriInvoke<Json>('project_list');
     return r.folder ? r : { ...r, note: 'No projects folder has been chosen yet: new_project asks the user for it.' };
   },
+  async improve_app(p, author) {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'improve_app needs the desktop app.');
+    const task = String(need(p.task, 'task'));
+    await D.tauriInvoke('improve_start', { task, title: typeof p.title === 'string' ? p.title : undefined, more: p.more === true }).catch((e: any) => { throw new RpcError(E_TOOL, String(e?.message ?? e)); });
+    presence(author, 'Improving the app in the workshop');
+    if (U.jarvis.peek()) (await import('../shell/jarvis/windows')).openWindow('workshop');
+    return { started: true, next: 'It goes on in the background, often for a quarter of an hour or more. The user gets a message when it is done and installs it with a click in the workshop window. Tell them that and end your answer, do not wait for it.' };
+  },
+  async improve_status() {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'improve_status needs the desktop app.');
+    const w = await D.tauriInvoke<Json>('improve_status');
+    return { ...w, steps: w.steps.slice(-10) };
+  },
   firmware_project: p => firmware(F => F.project(p)),
   firmware_read: (p, author) => { presence(author, `Reading ${p.path}`); return firmware(F => F.read(p)); },
   firmware_write: (p, author) => { presence(author, `Changing ${p.path}`); return firmware(F => F.write(p, author)); },
@@ -751,6 +764,7 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
   create_symbol: (p, a) => applyAs([{ op: 'create_symbol', symbol: need(p.symbol, 'symbol'), replace: !!p.replace }], a),
   create_part(p, a) {
     if (p.bspart !== undefined) return applyAs([{ op: 'create_part', bspart: p.bspart, replace: !!p.replace }], a);
+    if (a === 'ai:Jarvis') throw new RpcError(E_TOOL, 'Jarvis makes parts with bspart only: they go into the circuit and the user\'s parts library.');
     // legacy {path, part}: the hub writes the file itself
     throw new RpcError(E_METHOD, 'create_part with {path, part} is answered by the server.');
   },

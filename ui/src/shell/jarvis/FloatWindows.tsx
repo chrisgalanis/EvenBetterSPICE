@@ -7,6 +7,7 @@ import { Library } from '@/panels/library/Library';
 import { Measurements } from '@/panels/measurements/Measurements';
 import { PanelBoundary } from '@/shell/ErrorBoundary';
 import { Icon } from '@/shell/icons';
+import { Workshop } from './Workshop';
 import { WINDOWS, open, front, closeWindow, place, type Place, type WindowId } from './windows';
 
 function Content({ id }: { id: WindowId }) {
@@ -15,6 +16,7 @@ function Content({ id }: { id: WindowId }) {
     case 'inspector': return <div class="side"><section class="panel insp-panel"><Inspector /></section></div>;
     case 'measurements': return <div class="side"><Measurements /></div>;
     case 'library': return <Library />;
+    case 'workshop': return <Workshop />;
     default: return <section class="scope"><div class="dock-body"><DockBody of={id} /></div></section>;
   }
 }
@@ -42,7 +44,7 @@ function Win({ id, at, z }: { id: WindowId; at: Place; z: number }) {
     <section class={`jv-win jv-hud jv-w-${id}`} aria-label={t} style={{ left: at.x + 'px', top: at.y + 'px', width: at.w + 'px', height: at.h + 'px', zIndex: z }} onPointerDownCapture={() => front(id)}>
       <header tabIndex={0} aria-label={`${t}: arrow keys move the window, with Shift they resize it`} onKeyDown={nudge} onPointerDown={e => { if (!(e.target as HTMLElement).closest('button')) drag(e, (dx, dy) => place(id, { ...at, x: at.x + dx, y: at.y + dy })); }}>
         <b>{t}</b>
-        {!['analysis', 'inspector', 'measurements', 'library'].includes(id) && <DockTools of={id as 'scope'} />}
+        {!['analysis', 'inspector', 'measurements', 'library', 'workshop'].includes(id) && <DockTools of={id as 'scope'} />}
         <button class="jv-x" title={`Close (or say "close the ${t.toLowerCase()}")`} aria-label={`Close ${t}`} onClick={() => closeWindow(id)}><Icon name="close" size={14} /></button>
       </header>
       <div class="jv-in"><PanelBoundary name={id} label={t}><Content id={id} /></PanelBoundary></div>
