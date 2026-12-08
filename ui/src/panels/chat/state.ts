@@ -28,8 +28,8 @@ let listening: Promise<unknown> | null = null;
 function listen() {
   return listening ??= import('@tauri-apps/api/event').then(({ listen }) => Promise.all([
     listen<{ id: string; text: string }>('chat://text', e => { if (e.payload.id === asking.peek()) setLast({ text: lastOf().text + e.payload.text }); }),
-    // what Jarvis says between two tools is replaced by what it says next: the answer at the end stands on its own
-    listen<{ id: string; tool: string }>('chat://tool', e => { if (e.payload.id === asking.peek()) setLast({ text: '', steps: addStep(lastOf().steps ?? [], e.payload.tool) }); }),
+    // what Jarvis says between two tools joins the steps: the answer at the end stands on its own
+    listen<{ id: string; tool: string }>('chat://tool', e => { if (e.payload.id === asking.peek()) setLast({ text: '', steps: addStep(lastOf().steps ?? [], e.payload.tool, splitSay(lastOf().text).text) }); }),
   ])).catch(e => { listening = null; throw e; });
 }
 
@@ -58,12 +58,20 @@ export async function send(text: string) {
 }
 
 /** Whether the changes of an answer are still the last ones, so that they can be taken back together. */
-export const canTakeBack = (m: ChatMessage) => !!m.made && m.made.n > 0 && C.activeDoc.value === m.made.tab && (C.doc.value, C.undoDepth() === m.made.depth);
-export function takeBack(m: ChatMessage) {
+export const canTakeBack = (m: ChatMessage) => (!!m.made || (!!m.files && asking.value !== m.files)) && (!m.made || (C.activeDoc.value === m.made.tab && (C.doc.value, C.undoDepth() === m.made.depth)));
+export async function takeBack(m: ChatMessage) {
   if (!canTakeBack(m)) return;
-  for (let i = 0; i < m.made!.n; i++) C.undo();
-  messages.value = messages.peek().map(x => (x === m ? { ...m, made: undefined, undone: true } : x));
+  const now = (more: Partial<ChatMessage>) => { messages.value = messages.peek().map(x => (x === m ? { ...m, ...more } : x)); };
+  // the files first: they stay as they are when one was changed by hand, and then the circuit does too
+  if (m.files) {
+    try { await tauriInvoke('sketch_undo', { answer: m.files }); } catch (e) { now({ error: String((e as any)?.message ?? e) }); return; }
+    (await import('@/panels/firmware/state')).stop(); // the chip would go on with the firmware that was taken back
+  }
+  for (let i = 0; i < (m.made?.n ?? 0); i++) C.undo();
+  now({ made: undefined, files: undefined, error: undefined, undone: true });
 }
+/** The answer `id` has changed firmware files. */
+export function changedFiles(id: string) { if (asking.peek() === id && lastOf().files !== id) setLast({ files: id }); }
 
 let began: { tab: number; depth: number; parts: number } | null = null;
 /** An answer ended or was stopped: its changes can be taken back, and a circuit that grew is shown whole. */
@@ -72,6 +80,8 @@ function ended() {
   began = null;
   if (!b) return;
   const same = C.activeDoc.peek() === b.tab, n = C.undoDepth() - b.depth;
+  // in a new project there is no earlier state to go back to: the files alone must not go
+  if (!same && lastOf().steps?.includes('Starting the project')) setLast({ files: undefined });
   if (same && n > 0) setLast({ made: { tab: b.tab, depth: C.undoDepth(), n } });
   // after the layout has settled: the bar gets its buttons back, which changes the room for the canvas
   if (!same || C.doc.peek().parts.length > b.parts) setTimeout(() => runCommand('view.fit'), 120);
@@ -96,8 +106,8 @@ export async function ask(question: string) {
     await listen();
     const text = await tauriInvoke<string>('chat_ask', { id, prompt, design });
     if (asking.peek() === id) {
-      const a = design ? splitSay(text) : { text, say: '' };
-      setLast({ text: a.text || a.say });
+      const a = design ? splitSay(text) : { text, say: '', choices: [] };
+      setLast({ text: a.text || a.say, choices: a.choices });
       if (design) void speak(a.say || a.text);
     }
   } catch (e) {
@@ -117,6 +127,7 @@ export function stop() {
   asking.value = '';
   setLast({ stopped: true });
   ended();
+  tauriInvoke('sketch_stop').catch(e => console.warn('sketch_stop', e));
   tauriInvoke('chat_stop', { id }).catch(e => console.warn('chat_stop', e));
 }
 

@@ -25,15 +25,22 @@ corrects it.
   the top right mutes him, and the app remembers it. He stops talking when you send a message, click the microphone or press Stop. The
   speech is made on your computer. To use another voice, put a Piper voice as [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models)
   packs them (`vits-piper-*`) into the folder `voice/own` of the settings folder: the `.onnx` file, `tokens.txt` and `espeak-ng-data`.
+- **Start a project from an idea**: "I want to make a vibrating alarm wristband". Jarvis thinks it through with you first: his view, a few questions with
+  what he recommends, and answers you can click. Then he looks up datasheets and services on the web, makes a project folder, draws the circuit and
+  writes the firmware. The first time you choose the folder for your projects. "Open my wristband" finds a project again.
+- **Iterate on the firmware**: "use Wi-Fi only four times a day". Jarvis reads the source, changes it, builds it, runs it in the live circuit,
+  presses its buttons and looks at its display. The source is an Arduino sketch in the folder `firmware` beside the saved circuit
+  (`firmware/<name>/<name>.ino`), the results are in `firmware/build`. This needs [arduino-cli](https://arduino.github.io/arduino-cli) or the Arduino IDE with the core of
+  your board. The emulated chip has no Wi-Fi and no sleep modes, so those parts are compiled but only a real board can show them. Jarvis does not flash boards.
 - **Ask about parts or change them**: select them on the schematic. Their names appear above the bar, and the next question or change is about them.
 - **Windows on demand**: "open the oscilloscope", "show the logic analyzer and the inspector", "close everything". Also: Bode plot,
   spectrum, analysis, firmware, measurements, parts library, diagnostics, console, activity, modules and user guide. Drag a window by
   its title, resize it at its lower right corner. Short commands like these, and "run", "pause", "undo", "save" and "fit", work at once and send nothing to Claude.
-- **Undo these changes** under an answer takes back everything that answer changed, as long as nothing was changed after it. **Stop** ends an answer.
+- **Undo these changes** under an answer takes back everything that answer changed, in the circuit and in the firmware files, as long as nothing was changed after it. A new project stays. **Stop** ends an answer.
 - **Tools** at the top right shows the menus and the toolbar for drawing by hand. All keys work as in Classic.
 
-Jarvis changes the open circuit right away and never saves it. It can place and wire parts, set values, run simulations and open windows. It has no
-other access to your files. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
+Jarvis changes the open circuit right away. He saves a project he started himself, and other circuits only when you ask. He can open circuits, look things up on the web, and change
+source files (`.ino`, `.h`, `.hpp`, `.c`, `.cpp`) in the `firmware` folder beside the open circuit. He cannot run commands or change other files. It needs [Claude Code](https://claude.com/claude-code) on your computer, signed in, and counts toward your
 Claude usage. Answers can be wrong, so check them against the datasheet.
 
 ### The Classic layout

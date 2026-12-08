@@ -144,6 +144,41 @@ pub fn tools() -> Vec<Value> {
             json!({"out": {"type": "string"}, "sections": {"type": "array", "items": {"type": "string", "enum": ["summary", "parts", "tran", "ac", "dc", "step", "tol", "spectrum", "diagnostics", "appendix"]}, "description": "sections to include, default all"}, "runMissing": {"type": "boolean", "description": "also run the analyses the circuit has no setup for, with default settings"}, "theme": {"type": "string", "enum": ["auto", "dark", "light"], "description": "screen colours, default auto (the viewer's own). Printing always uses paper colours"}, "fftProbe": {"type": "string"}, "fftWindow": {"type": "string", "enum": ["hann", "hamming", "blackman", "blackmanharris", "flattop", "rect"]}, "maxChars": {"type": "integer"}, "html": {"type": "boolean", "description": "true: the result also holds the whole HTML"}}),
             &[],
         ),
+        tool("new_project", "Start a project (desktop app): makes a folder with an empty, saved circuit inside the user's projects folder and opens it in a new tab. Its firmware goes beside it (firmware_write). The first time the user chooses the projects folder in a dialog. `choose: true` asks again, when they want another one.", json!({"name": {"type": "string", "description": "what the device is called, e.g. Allergy wristband"}, "choose": {"type": "boolean"}}), &["name"]),
+        tool("list_projects", "Circuits in the user's projects folder (desktop app), the last changed first. Open one with open_circuit and its path.", json!({}), &[]),
+        tool(
+            "firmware_project",
+            "Firmware source of the open circuit (desktop app, saved circuit): the Arduino sketches in the folder `firmware` beside it, every file, the microcontroller `id` with its chip, board name, pads (pin name to GPIO) and loaded file, whether arduino-cli is there, and `now` (Unix time, for a define). Call it before the other firmware tools.",
+            json!({"id": {"type": "string", "description": "the microcontroller, when the sheet has more than one"}}),
+            &[],
+        ),
+        tool("firmware_read", "Text of one firmware file, by its path from firmware_project (`wristband/wristband.ino`, `build.sh`).", json!({"path": {"type": "string"}}), &["path"]),
+        tool(
+            "firmware_write",
+            "Change or create a firmware source file (.ino, .h, .hpp, .c, .cpp). `edits`: replacements in order, where each `old` text must be in the file exactly once. `text`: the whole file instead, for a new one. A sketch is `<name>/<name>.ino`.",
+            json!({"path": {"type": "string"}, "edits": {"type": "array", "items": {"type": "object", "properties": {"old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}}, "text": {"type": "string"}}),
+            &["path"],
+        ),
+        tool(
+            "firmware_build",
+            "Compile a sketch with arduino-cli into `firmware/build/<name>` and load the result into the microcontroller. Returns ok with the size and warnings, or ok: false with the compiler's errors. The first build can take some minutes.",
+            json!({
+                "sketch": {"type": "string", "description": "default: the only one"}, "board": {"type": "string", "description": "board name of arduino-cli (arduino:avr:uno), default: from the part"},
+                "defines": {"type": "object", "description": "-D values: numbers or plain words, e.g. {\"SIM\": 1}"}, "name": {"type": "string", "description": "folder of the result, default sim. Use another one for the version of the real board"},
+                "load": {"type": "boolean", "description": "default true. false: only build"}, "id": {"type": "string"}
+            }),
+            &[],
+        ),
+        tool(
+            "firmware_run",
+            "Start the loaded firmware from power-on on the emulated chip in the live circuit, watch it for `seconds` and return its serial text, state, resets, faults and wiring hints. It goes on running. `press`: push buttons to hold on the way. `restart: false` goes on watching without a new start. Displays show in `screenshot`.",
+            json!({
+                "seconds": {"type": "number", "description": "0.5 to 120, default 4"}, "restart": {"type": "boolean"}, "id": {"type": "string"},
+                "press": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string", "description": "a push button of the sheet"}, "at": {"type": "number", "description": "seconds after the start"}, "for": {"type": "number", "description": "seconds, default 0.3"}}, "required": ["id", "at"]}},
+                "type": {"type": "string", "description": "text to send to the serial port"}
+            }),
+            &[],
+        ),
         tool("verify_circuit", "Run the open circuit in BetterSPICE and in ngspice and compare (op, transient, AC; the .verify.json next to the file, else automatic settings). Per analysis and signal: error, tolerance, pass.", json!({}), &[]),
         tool("get_events", "Events since the last call (what the user did in the app: circuit.changed with ops, selection.changed, view.changed, sim.state, sim.diags). Empty in headless mode.", json!({}), &[]),
     ])
@@ -165,7 +200,7 @@ fn check_run_analysis_args(a: &Value) -> Result<(), hub::RpcError> {
 }
 
 /// Tools that act on the user's view: they need the window and have no headless form.
-pub const APP_ONLY: &[&str] = &["select", "view_focus", "view_set", "open_panel", "set_mode", "show_trace", "annotate", "run_live", "pause", "place_part", "get_energy"];
+pub const APP_ONLY: &[&str] = &["select", "view_focus", "view_set", "open_panel", "set_mode", "show_trace", "annotate", "run_live", "pause", "place_part", "get_energy", "new_project", "list_projects", "firmware_project", "firmware_read", "firmware_write", "firmware_build", "firmware_run"];
 
 /// Tools the MCP server always computes itself (bs-verify, ngspice), on the app's engine-input document when the
 /// app is connected so the result matches what the user sees.
@@ -1767,7 +1802,7 @@ impl Session {
         let forward = !matches!(name, "get_events");
         if forward {
             if let Some(app) = self.app() {
-                let timeout = if matches!(name, "simulate" | "tolerance" | "temp_sweep") { Duration::from_secs(600) } else { Duration::from_secs(60) };
+                let timeout = if matches!(name, "simulate" | "tolerance" | "temp_sweep" | "firmware_build" | "firmware_run" | "new_project") { Duration::from_secs(600) } else { Duration::from_secs(60) };
                 match app.call(name, args.clone(), timeout) {
                     Ok(v) => return Ok((v, "app")),
                     Err(e) if e.code == hub::E_NO_UI => {

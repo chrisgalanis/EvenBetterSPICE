@@ -1112,9 +1112,15 @@ onChange(e => {
 /** Wall time on the UI thread per animation frame for the simulation (frame copy, wire currents, traces), smoothed. */
 export const tickMs = signal(0);
 let tickAvg = 0, tickPub = 0, procMs = 0, pausedRows = false;
-let lastPub = 0;
+let lastPub = 0, lastTurn = 0;
 function tick(now: number) {
-  const tStart = performance.now();
+  turn(now);
+  requestAnimationFrame(tick);
+}
+/** For what must go on while the window is covered and draws next to nothing (running firmware): the circuit waits for a frame to be taken. */
+export function keepGoing() { const now = performance.now(); if (now - lastTurn > 60) turn(now); }
+function turn(now: number) {
+  const tStart = lastTurn = performance.now();
   // the Analysis view fills the window and the schematic is not shown: about 4 frames a second, not 60, while the
   // engine keeps running and the scope keeps every sample (QL-26)
   const hidden = viewMode.peek() === 'analysis', every = hidden ? 250 : 0;
@@ -1126,7 +1132,6 @@ function tick(now: number) {
   tickAvg = tickAvg * 0.9 + 0.1 * (performance.now() - tStart + procMs);
   procMs = 0;
   if (now - tickPub > 500) { tickPub = now; tickMs.value = +tickAvg.toFixed(2); }
-  requestAnimationFrame(tick);
 }
 
 // start: engine preference first (the core loads the WASM module), then the document

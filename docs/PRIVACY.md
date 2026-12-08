@@ -28,7 +28,8 @@ The only thing the desktop app sends by itself is the **update check**.
   Claude Code installed on your computer, under your own Claude account and Anthropic's terms. BetterSPICE holds no
   key and does not save the chat.
 - **The Jarvis layout** sends the same things when you send a message or click a ready-made one. While it answers, Claude can also read the open circuit, its
-  simulation results and pictures of the schematic, and change the circuit. Short commands such as "open the oscilloscope" stay on your computer.
+  simulation results and pictures of the schematic, and change the circuit. It can read the source and text files in the `firmware` folder beside the circuit, so a password written in
+  there goes to Claude too. It can open circuits from your projects folder, search the web and open web pages: the search words and addresses go to those services. Short commands such as "open the oscilloscope" stay on your computer.
 - **Voice input** in the Jarvis layout uses the microphone from your click until you stop talking. The speech recognition of your system
   turns it into text, and its maker may do that on its servers (on a Mac, Apple). BetterSPICE does not save the sound.
 - **Jarvis's voice** is downloaded from the sherpa-onnx project's GitHub releases, only when you press Download. After that the speech is

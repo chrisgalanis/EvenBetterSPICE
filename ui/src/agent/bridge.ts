@@ -368,6 +368,13 @@ const PANELS_SCOPE = ['scope', 'bode', 'fft'];
 const PANEL_CMD: Record<string, string> = { console: 'view.console', diagnostics: 'view.diagnostics', activity: 'view.activity', logic: 'view.logic', scope: 'view.scope', bode: 'view.bode', fft: 'view.fft', modules: 'view.modules', firmware: 'view.firmware' };
 const DIALOGS = ['examples', 'palette', 'wizard', 'simsetup', 'about', 'shortcuts'];
 
+/** The firmware tools (panels/firmware/agent.ts) need the desktop app: files, the compiler and the emulated chip are there. */
+async function firmware(f: (F: typeof import('../panels/firmware/agent')) => Promise<Json>): Promise<Json> {
+  if (!D.isDesktop()) throw new RpcError(E_TOOL, 'Firmware needs the desktop app.');
+  const F = await import('../panels/firmware/agent');
+  try { return await f(F); } catch (e: any) { throw e instanceof RpcError ? e : new RpcError(E_TOOL, String(e?.message ?? e)); }
+}
+
 const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>> = {
   async open_circuit(p, author) {
     // same rule as File > Open: the empty start document is replaced, anything else opens a new tab (an agent
@@ -401,6 +408,7 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     // the modules kept in their own files are written beside it, as File > Save does: only the top circuit was written
     // and the tab marked saved, so edits made inside such a module were lost on close
     const sheets = C.sheetFilesToSave(r);
+    if (p.path && author === 'ai:Jarvis') throw new RpcError(E_TOOL, 'Jarvis saves only the open circuit, to its own file: leave out path. For a copy, ask the user to use File > Save as.');
     const at = p.path || (cur && /^([a-zA-Z]:|[\\/])/.test(cur) ? cur : undefined);
     const path = await D.saveFile(C.serialize(r), at, `${r.name || 'circuit'}.bsc`).catch((e: any) => { throw new RpcError(E_TOOL, String(e)); });
     if (!path) return { saved: false, reason: 'The user cancelled the Save dialog.' };
@@ -554,6 +562,26 @@ const methods: Record<string, (p: Json, author: string) => Json | Promise<Json>>
     presence(author, 'Paused the live simulation');
     return { running: false, t: S.time.peek() };
   },
+  async new_project(p, author) {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'new_project needs the desktop app.');
+    const name = String(need(p.name, 'name')).trim().slice(0, 80);
+    if (!name) throw new RpcError(E_PARAMS, 'new_project needs a name.');
+    presence(author, `Starting the project ${name}`);
+    const r = await D.tauriInvoke<{ circuit: string; text: string } | null>('project_new', { name, near: C.filePath.peek(), choose: p.choose === true }).catch((e: any) => { throw new RpcError(E_TOOL, String(e?.message ?? e)); });
+    if (!r) return { created: false, reason: 'The user closed the dialog for the projects folder. Ask where the project should go, then call it again.' };
+    if (!openRule({}, author)(r.text, r.circuit)) throw new RpcError(E_TOOL, `The project was made, but its circuit ${r.circuit} could not be opened.`);
+    return { created: true, circuit: r.circuit, next: 'Draw the circuit on this empty sheet. Firmware goes to <name>/<name>.ino with firmware_write.' };
+  },
+  async list_projects() {
+    if (!D.isDesktop()) throw new RpcError(E_TOOL, 'list_projects needs the desktop app.');
+    const r = await D.tauriInvoke<Json>('project_list');
+    return r.folder ? r : { ...r, note: 'No projects folder has been chosen yet: new_project asks the user for it.' };
+  },
+  firmware_project: p => firmware(F => F.project(p)),
+  firmware_read: (p, author) => { presence(author, `Reading ${p.path}`); return firmware(F => F.read(p)); },
+  firmware_write: (p, author) => { presence(author, `Changing ${p.path}`); return firmware(F => F.write(p, author)); },
+  firmware_build: (p, author) => { presence(author, 'Building the firmware'); return firmware(F => F.build(p, author, (id, value) => { applyAs([{ op: 'set', id, key: 'firmware', value }], author); })); },
+  firmware_run: (p, author) => { needParts(); presence(author, 'Running the firmware'); return firmware(F => F.run(p)); },
   async simulate(p, author) {
     needParts();
     const analysis = String(p.analysis || 'op').toLowerCase();

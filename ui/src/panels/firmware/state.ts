@@ -46,7 +46,9 @@ export async function choose(id: string) {
   await start(id);
 }
 
-export async function start(id: string) {
+/** `quiet`: started by an agent, which never turns on this computer's microphone. The microphone part hears the test tone. */
+export async function start(id: string, quiet = false) {
+  if (quiet && source.peek() === 'mic') source.value = 'tone';
   if (starting.peek()) return;
   stop();
   const part = C.partById(id), w = wiring(C.doc.peek(), C.topology.peek(), id), file = String(part?.p?.firmware ?? '');
@@ -106,6 +108,7 @@ async function loop(r: Run) {
   try {
     while (now === r) {
       if (C.activeDoc.peek() !== r.tab) { stop(); return; }
+      S.keepGoing();
       // inside another module the sheet on screen does not have the part: the chip runs on with the last voltages
       const here = S.enginePartId(r.id) === r.key;
       if (here && (doc !== C.doc.peek() || topo !== C.topology.peek())) {

@@ -76,9 +76,16 @@ test('pauses: short between long clauses, longer after a sentence, longest after
 });
 
 test('the spoken part of an answer is heard, not shown, also while it is being written', () => {
-  assert.deepEqual(splitSay('R2 is **31.6 kΩ**.\n\n<say>Done, it blinks faster.</say>'), { text: 'R2 is **31.6 kΩ**.', say: 'Done, it blinks faster.' });
+  assert.deepEqual(splitSay('R2 is **31.6 kΩ**.\n\n<say>Done, it blinks faster.</say>'), { text: 'R2 is **31.6 kΩ**.', say: 'Done, it blinks faster.', choices: [] });
   for (const t of ['Done.\n<', 'Done.\n<sa', 'Done.\n<say', 'Done.\n<say>It bli']) assert.equal(splitSay(t).text, 'Done.', t);
-  assert.deepEqual(splitSay('a < b'), { text: 'a < b', say: '' });
+  assert.deepEqual(splitSay('a < b'), { text: 'a < b', say: '', choices: [] });
+});
+
+test('an answer can offer choices, and what was said on the way joins the steps', () => {
+  const a = splitSay('Battery or USB?\n<choices>\nGo ahead\n- Use a battery\n</choices>\n<say>Your call.</say>');
+  assert.deepEqual(a, { text: 'Battery or USB?', say: 'Your call.', choices: ['Go ahead', 'Use a battery'] });
+  for (const t of ['Ok.\n<ch', 'Ok.\n<choices>\nGo']) assert.equal(splitSay(t).text, 'Ok.', t);
+  assert.deepEqual(addStep(addStep([], 'firmware_write'), 'firmware_build', 'Now I build it. '), ['Changing the firmware', 'Now I build it.', 'Building the firmware']);
 });
 
 const css = readFileSync(path.join(here, '../src/styles/tokens.css'), 'utf8');

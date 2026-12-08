@@ -80,13 +80,15 @@ function Talk() {
   );
 }
 
-const IDEAS = ['I want to make a circuit of a blinking LED', 'Design a 5 V power supply from a 12 V input', 'Build an audio amplifier for an 8 ohm speaker'];
+const IDEAS = ['I want to make a circuit of a blinking LED', 'Design a 5 V power supply from a 12 V input', 'I want to make a vibrating alarm wristband'];
 
 function Bar() {
   const about = subjects(C.doc.value, C.topology.value, C.selection.value), names = [...about.parts, ...about.modules, ...about.nets];
   const busy = !!asking.value, fresh = emptySheet.value && !messages.value.length;
   const go = (t: string) => { void send(t); };
-  const quick = names.length ? ['What does this do?', 'Why is it connected like this?', 'Suggest a better value']
+  // what Jarvis offers comes before the ready-made ones
+  const last = messages.value[messages.value.length - 1], offered = last?.role === 'claude' && !busy ? last.choices ?? [] : [];
+  const quick = offered.length ? offered : names.length ? ['What does this do?', 'Why is it connected like this?', 'Suggest a better value']
     : emptySheet.value ? [] : ['Explain this circuit', 'Check the design', isOpen('scope').value ? 'Close the oscilloscope' : 'Open the oscilloscope'];
   const mic = () => { if (listening.peek()) stopListening(); else { hush(); wake(); listen(t => { draft.value = t; }, t => go(t)); } };
   return (
@@ -95,7 +97,7 @@ function Bar() {
       {!fresh && (names.length > 0 || (!busy && quick.length > 0)) && (
         <div class="jv-chips">
           {names.length > 0 && <span class="jv-target" title={names.join(', ')}><b>{names.slice(0, 6).join(', ')}{names.length > 6 ? ` and ${names.length - 6} more` : ''}</b><button type="button" aria-label="Clear the selection" onClick={() => C.select([])}><Icon name="close" size={12} /></button></span>}
-          {!busy && quick.map(q => <button key={q} type="button" onClick={() => go(q)}>{q}</button>)}
+          {!busy && quick.map(q => <button key={q} type="button" class={offered.length ? 'offer' : ''} onClick={() => go(q)}>{q}</button>)}
         </div>
       )}
       <div class="jv-line jv-hud">

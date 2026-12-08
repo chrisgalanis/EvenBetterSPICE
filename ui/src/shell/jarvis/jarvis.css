@@ -65,6 +65,7 @@
 @keyframes jv-wave { to { transform: scaleY(1); } }
 .jv-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .jv-chips > button, .jv-target { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); border-radius: var(--radius-pill); background: var(--surface); color: var(--muted); font-size: 12px; }
+.jv-chips > button.offer { border-color: var(--accent); color: var(--text); }
 .jv-chips > button:hover { border-color: var(--accent); color: var(--text); }
 .jv-target { border-color: var(--sel); color: var(--sel); max-width: 100%; } .jv-target b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jv-target button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; }

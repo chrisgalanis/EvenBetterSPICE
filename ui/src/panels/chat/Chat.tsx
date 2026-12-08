@@ -39,7 +39,7 @@ export function Message({ m, writing }: { m: ChatMessage; writing: boolean }) {
       {m.stopped && <p class="chat-note">Stopped.</p>}
       {m.undone && <p class="chat-note">These changes were undone.</p>}
       {m.error && <p class="chat-err" role="alert">{m.error}</p>}
-      {canTakeBack(m) && <button class="linkbtn" onClick={() => takeBack(m)}>Undo these changes</button>}
+      {canTakeBack(m) && <button class="linkbtn" onClick={() => void takeBack(m)}>{m.made ? 'Undo these changes' : 'Undo the firmware changes'}</button>}
     </div>
   );
 }
